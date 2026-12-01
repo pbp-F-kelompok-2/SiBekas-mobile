@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../shared/widgets.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({required this.api, super.key});
@@ -119,9 +120,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Belum punya akun? Daftar terlebih dahulu melalui website SiBekas.',
-                            textAlign: TextAlign.center,
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          RegisterScreen(api: widget.api),
+                                    ),
+                                  ),
+                            child: const Text('Belum punya akun? Daftar'),
                           ),
                         ],
                       ),

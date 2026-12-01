@@ -78,10 +78,7 @@ class ApiClient extends ChangeNotifier {
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ApiException(
-          data['detail']?.toString() ??
-              (data.isEmpty
-                  ? 'Permintaan gagal (${response.statusCode}).'
-                  : data.values.first.toString()),
+          _errorMessage(data, response.statusCode),
           response.statusCode,
         );
       }
@@ -95,16 +92,48 @@ class ApiClient extends ChangeNotifier {
     }
   }
 
+  /// Mengubah error DRF ({"detail": ...} atau {"field": ["pesan"]}) jadi teks.
+  String _errorMessage(Map<String, dynamic> data, int status) {
+    if (data['detail'] != null) return data['detail'].toString();
+    if (data.isEmpty) return 'Permintaan gagal ($status).';
+    return data.values
+        .expand((v) => v is List ? v : [v])
+        .map((v) => v.toString())
+        .join('\n');
+  }
+
+  void _startSession(Map<String, dynamic> data) {
+    _token = data['token'] as String;
+    username = (data['profile'] as Map<String, dynamic>)['username'] as String;
+    notifyListeners();
+  }
+
   Future<void> login(String username, String password) async {
     final data = await _request(
       'POST',
       'auth/login/',
       body: {'username': username.trim(), 'password': password},
     );
-    _token = data['token'] as String;
-    this.username =
-        (data['profile'] as Map<String, dynamic>)['username'] as String;
-    notifyListeners();
+    _startSession(data);
+  }
+
+  Future<void> register({
+    required String username,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    final data = await _request(
+      'POST',
+      'auth/register/',
+      body: {
+        'username': username.trim(),
+        'email': email.trim(),
+        'password1': password,
+        'password2': confirmPassword,
+      },
+    );
+    _startSession(data);
   }
 
   Future<void> logout() async {
