@@ -34,7 +34,7 @@ Anggota dan pemilik modul mengikuti proyek web PTS. Setiap anggota mengembangkan
 
 **Rachelin Miyuki Hendratmo - Profile.** Bertanggung jawab atas login/registrasi/logout akun, data profil, edit profil, barang favorit, serta penonaktifan akun dengan menjaga riwayat transaksi. Melanjutkan `Profile`, `Favorite`, dan akun Django; menjaga validasi data, pengelolaan autentikasi mobile dan pembatasan akses data pribadi. Dasar checkpoint 1: login/logout token, halaman profil dan favorit dari API tersedia; endpoint PATCH profil juga tersedia. Tahap berikutnya melengkapi registrasi, form edit, mutasi favorit, dan penonaktifan akun pada mobile.
 
-**Rheza Abdilla - Cart.** Bertanggung jawab atas penambahan barang ke keranjang, daftar item, perubahan jumlah, penghapusan item dan subtotal yang mengikuti stok terbaru. Melanjutkan `Cart`, `CartItem` dan aturan `cart_summary` di web; menjaga agar produk sendiri/tidak tersedia tidak masuk subtotal dan mutasi hanya berlaku untuk keranjang pemilik. Dasar checkpoint 1: halaman keranjang mengambil item, ketersediaan dan subtotal dari API. Tahap berikutnya menambahkan endpoint mutasi, tombol tambah/kurang/hapus serta handoff ke checkout. Ikut memelihara komponen navigasi/layout bersama sesuai peran pada web.
+**Rheza Abdilla - Cart.** Bertanggung jawab atas penambahan barang ke keranjang, daftar item, perubahan jumlah, penghapusan item dan subtotal yang mengikuti stok terbaru. Melanjutkan `Cart`, `CartItem` dan aturan `cart_summary` di web; menjaga agar produk sendiri/tidak tersedia tidak masuk subtotal dan mutasi hanya berlaku untuk keranjang pemilik. Dasar checkpoint 1: halaman keranjang mengambil item, ketersediaan dan subtotal dari API. Sudah tersedia: tambah barang dari detail produk, ubah jumlah lewat tombol dan form, hapus dengan konfirmasi, pilih barang, dan checkout ambil di kampus (COD) yang membuat pesanan di modul Order. Ikut memelihara komponen navigasi/layout bersama sesuai peran pada web.
 
 **Faris Salman Azhari - Order.** Bertanggung jawab atas checkout COD/ambil kampus dan kurir, riwayat/detail pesanan, dashboard penjualan, pembatalan, nomor resi, serta transisi status dua pihak hingga pembeli mengonfirmasi penerimaan. Melanjutkan `Order`, `OrderItem`, `OrderEvent` dan service transaksi web agar validasi stok, harga dan otorisasi tetap dihitung di server. Dasar checkpoint 1: riwayat pembelian/penjualan dari API dan endpoint detail pembeli tersedia, termasuk antrean API khusus petugas. Tahap berikutnya melengkapi form checkout dan aksi transaksi mobile, UI petugas, integrasi ongkir, deployment PWS serta koordinasi APK GitHub Releases/Bitrise.
 
@@ -60,7 +60,7 @@ Sudah disiapkan:
 - Endpoint DRF berjalan untuk setiap modul di backend; endpoint baca sudah dipakai oleh halaman mobile. [Daftar lengkap](docs/api.md).
 - Pengujian kontrak API/otorisasi backend dan pengujian HTTP client/navigasi Flutter, serta GitHub Actions untuk format, analisis dan tes.
 
-Fitur CRUD dan transaksi lengkap pada mobile dilanjutkan sesuai pembagian di atas. Form checkout, mutasi keranjang, tulis ulasan, desain Figma final, dan APK release belum diklaim sebagai fitur selesai checkpoint 1. Tautan Figma dan APK boleh menyusul menurut ketentuan checkpoint.
+Fitur CRUD dan transaksi lengkap pada mobile dilanjutkan sesuai pembagian di atas. Form checkout, tulis ulasan, desain Figma final, dan APK release belum diklaim sebagai fitur selesai checkpoint 1. Tautan Figma dan APK boleh menyusul menurut ketentuan checkpoint.
 
 ## Alur integrasi mobile dan web PWS
 

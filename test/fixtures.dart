@@ -23,6 +23,33 @@ const profileJson = {
   'address': 'Depok',
   'is_staff': false,
 };
+const orderJson = {
+  'number': 'SB-261116-ABCD1234',
+  'status_display': 'Diproses',
+  'delivery_method_display': 'Ambil di kampus UI',
+  'total': 45000,
+  'created_at': '2026-11-16T12:00:00Z',
+  'items': [
+    {'product_name': 'Buku Kalkulus UI', 'quantity': 1},
+  ],
+};
+
+/// Isi keranjang dengan satu barang (id item 7) sejumlah [quantity].
+Map<String, Object?> cartJson(int quantity) => {
+  'items': [
+    {
+      'id': 7,
+      'product': productJson,
+      'quantity': quantity,
+      'line_total': 45000 * quantity,
+      'available': true,
+      'unavailable_reason': '',
+    },
+  ],
+  'subtotal': 45000 * quantity,
+  'total_items': quantity,
+};
+
 http.Response jsonResponse(Object body, [int status = 200]) => http.Response(
   jsonEncode(body),
   status,
@@ -47,34 +74,19 @@ http.Response fixtureResponse(http.Request request) {
     case '/api/v1/profile/favorites/':
       return jsonResponse(paginated([productJson]));
     case '/api/v1/cart/':
-      return jsonResponse({
-        'items': [
-          {
-            'product': productJson,
-            'quantity': 2,
-            'line_total': 90000,
-            'available': true,
-            'unavailable_reason': '',
-          },
-        ],
-        'subtotal': 90000,
-        'total_items': 2,
-      });
+      return jsonResponse(cartJson(2));
+    case '/api/v1/cart/items/':
+      return jsonResponse(cartJson(2), 201);
+    case '/api/v1/cart/items/7/':
+      if (request.method == 'DELETE') {
+        return jsonResponse({'items': [], 'subtotal': 0, 'total_items': 0});
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      return jsonResponse(cartJson(body['quantity'] as int));
+    case '/api/v1/orders/checkout/':
+      return jsonResponse(orderJson, 201);
     case '/api/v1/orders/':
-      return jsonResponse(
-        paginated([
-          {
-            'number': 'SB-261116-ABCD1234',
-            'status_display': 'Diproses',
-            'delivery_method_display': 'Ambil di kampus UI',
-            'total': 45000,
-            'created_at': '2026-11-16T12:00:00Z',
-            'items': [
-              {'product_name': 'Buku Kalkulus UI', 'quantity': 1},
-            ],
-          },
-        ]),
-      );
+      return jsonResponse(paginated([orderJson]));
     case '/api/v1/reviews/':
       return jsonResponse(
         paginated([

@@ -3,6 +3,7 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../shared/widgets.dart';
+import '../cart/add_to_cart_button.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({required this.api, super.key});
@@ -52,6 +53,7 @@ class _ProductScreenState extends State<ProductScreen> {
           const SizedBox(height: 16),
           Text(product.description),
           const SizedBox(height: 24),
+          AddToCartButton(api: widget.api, product: product),
         ],
       ),
     ),

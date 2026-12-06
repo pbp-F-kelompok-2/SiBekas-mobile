@@ -74,7 +74,10 @@ class _AppShellState extends State<AppShell> {
           : switch (_selected) {
               0 => ProductScreen(api: api),
               1 => ProfileScreen(api: api),
-              2 => CartScreen(api: api),
+              2 => CartScreen(
+                api: api,
+                onOpenCatalog: () => setState(() => _selected = 0),
+              ),
               3 => OrderScreen(api: api),
               _ => ReviewScreen(api: api),
             };
