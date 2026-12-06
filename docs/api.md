@@ -16,8 +16,12 @@ Implementasi berada pada repositori [SiBekas](https://github.com/pbp-F-kelompok-
 | Jehezkiel / Product | GET | `products/<int:id>/` | Publik; satu produk |
 | Jehezkiel / Product | GET | `categories/` | Publik; daftar kategori |
 | Rheza / Cart | GET | `cart/` | Keranjang akun saat ini; subtotal dihitung server, barang tidak tersedia dikecualikan |
+| Rheza / Cart | POST | `cart/items/` | Login; JSON `product` (id produk) dan `quantity`; menambah barang, atau menambah jumlahnya bila sudah ada |
+| Rheza / Cart | PATCH | `cart/items/<int:item_id>/` | Login; JSON `quantity`; mengubah jumlah satu item di keranjang sendiri |
+| Rheza / Cart | DELETE | `cart/items/<int:item_id>/` | Login; menghapus satu item dari keranjang sendiri |
 | Faris / Order | GET | `orders/` | Pesanan pembelian akun saat ini; `role=seller` untuk penjualan, `role=staff` khusus petugas |
 | Faris / Order | GET | `orders/<uuid:id>/` | Invoice milik pembeli yang login; akun lain mendapat 404 |
+| Faris / Order (dipanggil dari Cart) | POST | `orders/checkout/` | Login; JSON `item_ids`, `recipient_name`, `phone_number`, `address`, `notes`; membuat pesanan ambil di kampus (COD) dari item keranjang terpilih |
 | Alfan / Review | GET | `reviews/` | Publik; filter `product=<int:id>`; `mine=true` membutuhkan login |
 
 ## Autentikasi dan respons
@@ -39,6 +43,8 @@ Produk berisi `id`, `name`, `slug`, `description`, `price` (integer Rupiah), `st
 
 Keranjang berbentuk `{"items": [...], "subtotal": 90000, "total_items": 2}`. Item berisi `id`, objek `product` (dapat null bila produk dihapus), `quantity`, `line_total`, `available`, dan `unavailable_reason`. Subtotal hanya mencakup barang tersedia dan belum mencakup ongkir.
 
+POST `cart/items/`, PATCH dan DELETE `cart/items/<int:item_id>/` mengembalikan isi keranjang terbaru dengan bentuk yang sama (POST memakai status 201). Jumlah di bawah 1, jumlah melebihi stok, atau produk milik sendiri ditolak dengan 400; item di keranjang akun lain menghasilkan 404. POST `orders/checkout/` memakai `create_order` yang sama dengan checkout website: stok dikurangi, item terpilih dikeluarkan dari keranjang, dan respons 201 berisi data pesanan.
+
 Profil hanya berisi informasi akun peminta: `username`, `email`, `is_staff`, `full_name`, `faculty`, `student_id`, `phone_number`, `address`, `bio`. Field akun dan peran hanya dapat dibaca. PATCH menggunakan validasi form web; untuk profil yang belum lengkap, lengkapi seluruh field wajib dalam satu request.
 
 Pesanan memuat `id` (UUID), `number`, `status`, `status_display`, `delivery_method`, `delivery_method_display`, `subtotal`, `shipping_cost`, `total`, `payment_status`, `tracking_number`, `created_at`, dan `items`. Daftar publik tidak mengekspos alamat/nomor telepon pembeli. Ulasan memuat `id`, `product_id`, `product_name`, `username`, `rating`, `comment`, `edited`, `created_at`.
@@ -47,7 +53,7 @@ Status: 200 berhasil; 204 logout; 400 input salah; 401 belum login/token ditolak
 
 ## Batas checkpoint
 
-Endpoint baca setiap modul dan autentikasi sudah diimplementasikan. Endpoint POST/PATCH/DELETE produk, mutasi keranjang/favorit, checkout/transisi pesanan, serta tulis ulasan **merupakan pekerjaan lanjutan** masing-masing pemilik modul. Method tersebut belum tersedia pada endpoint baca (405), bukan diisi dummy yang mengaku berhasil. Django tetap menjadi otoritas stok, harga, pemilik objek, dan verified purchase ketika fitur tulis dikembangkan.
+Endpoint baca setiap modul dan autentikasi sudah diimplementasikan. Mutasi keranjang dan checkout ambil di kampus sudah tersedia setelah checkpoint 1. Endpoint POST/PATCH/DELETE produk, mutasi favorit, checkout kurir/transisi pesanan, serta tulis ulasan **merupakan pekerjaan lanjutan** masing-masing pemilik modul. Method tersebut belum tersedia pada endpoint baca (405), bukan diisi dummy yang mengaku berhasil. Django tetap menjadi otoritas stok, harga, pemilik objek, dan verified purchase ketika fitur tulis dikembangkan.
 
 ## Menjalankan dan memeriksa backend lokal
 

@@ -58,7 +58,7 @@ void main() {
       expect(find.text('Mahasiswa UI'), findsOneWidget);
       await tester.tap(find.text('Keranjang'));
       await tester.pumpAndSettle();
-      expect(find.text('Rp 90.000'), findsOneWidget);
+      expect(find.text('Rp 45.000 x 2 = Rp 90.000'), findsOneWidget);
       await tester.tap(find.text('Pesanan'));
       await tester.pumpAndSettle();
       expect(find.text('SB-261116-ABCD1234'), findsOneWidget);

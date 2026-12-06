@@ -161,6 +161,57 @@ class ApiClient extends ChangeNotifier {
   Future<ProfileData> profile() async =>
       ProfileData.fromJson(await get('profile/'));
   Future<CartData> cart() async => CartData.fromJson(await get('cart/'));
+
+  // ----- Modul Cart (Rheza) -----
+
+  /// POST cart/items/ : menambah barang ke keranjang.
+  Future<CartData> addToCart(int productId, int quantity) async {
+    final data = await _request(
+      'POST',
+      'cart/items/',
+      body: {'product': productId, 'quantity': quantity},
+    );
+    return CartData.fromJson(data);
+  }
+
+  /// PATCH cart/items/{id}/ : mengubah jumlah satu barang.
+  Future<CartData> updateCartItem(int itemId, int quantity) async {
+    final data = await _request(
+      'PATCH',
+      'cart/items/$itemId/',
+      body: {'quantity': quantity},
+    );
+    return CartData.fromJson(data);
+  }
+
+  /// DELETE cart/items/{id}/ : menghapus satu barang dari keranjang.
+  Future<CartData> removeCartItem(int itemId) async {
+    final data = await _request('DELETE', 'cart/items/$itemId/');
+    return CartData.fromJson(data);
+  }
+
+  /// POST orders/checkout/ : membuat pesanan dari barang keranjang terpilih.
+  Future<OrderData> checkout({
+    required List<int> itemIds,
+    required String recipientName,
+    required String phoneNumber,
+    required String address,
+    required String notes,
+  }) async {
+    final data = await _request(
+      'POST',
+      'orders/checkout/',
+      body: {
+        'item_ids': itemIds,
+        'recipient_name': recipientName,
+        'phone_number': phoneNumber,
+        'address': address,
+        'notes': notes,
+      },
+    );
+    return OrderData.fromJson(data);
+  }
+
   @override
   void dispose() {
     _client.close();

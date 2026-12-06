@@ -63,6 +63,7 @@ class ProfileData {
 
 class CartItemData {
   const CartItemData({
+    required this.id,
     required this.product,
     required this.quantity,
     required this.total,
@@ -70,10 +71,11 @@ class CartItemData {
     required this.reason,
   });
   final Product? product;
-  final int quantity, total;
+  final int id, quantity, total;
   final bool available;
   final String reason;
   factory CartItemData.fromJson(Map<String, dynamic> json) => CartItemData(
+    id: json['id'] as int,
     product: json['product'] == null
         ? null
         : Product.fromJson(json['product'] as Map<String, dynamic>),
