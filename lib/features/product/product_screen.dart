@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../shared/widgets.dart';
 import '../cart/add_to_cart_button.dart';
+import 'product_form_screen.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({required this.api, super.key});
@@ -15,6 +16,85 @@ class ProductScreen extends StatefulWidget {
 class _ProductScreenState extends State<ProductScreen> {
   final _search = TextEditingController();
   String _query = '';
+  String _category = '', _condition = '';
+  List<ProductCategory> _categories = [];
+  int _version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api
+        .categories()
+        .then((value) {
+          if (mounted) setState(() => _categories = value);
+        })
+        .catchError((_) {});
+  }
+
+  void _reload(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    setState(() => _version++);
+  }
+
+  Future<void> _openForm([Product? product]) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductFormScreen(
+          api: widget.api,
+          categories: _categories,
+          product: product,
+        ),
+      ),
+    );
+    if (saved == true && mounted) _reload('Produk berhasil disimpan.');
+  }
+
+  Future<void> _delete(Product product) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Hapus ${product.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await widget.api.deleteProduct(product.id);
+      if (mounted) _reload('Produk berhasil dihapus.');
+    } on ApiException catch (error) {
+      if (mounted) _reload(error.message);
+    }
+  }
+
+  Widget _filter(
+    String label,
+    Map<String, String> options,
+    void Function(String) onChanged,
+  ) => Expanded(
+    child: DropdownButtonFormField<String>(
+      initialValue: '',
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final entry in {'': 'Semua', ...options}.entries)
+          DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+      ],
+      onChanged: (value) => setState(() => onChanged(value ?? '')),
+    ),
+  );
+
   @override
   void dispose() {
     _search.dispose();
@@ -53,7 +133,28 @@ class _ProductScreenState extends State<ProductScreen> {
           const SizedBox(height: 16),
           Text(product.description),
           const SizedBox(height: 24),
-          AddToCartButton(api: widget.api, product: product),
+          if (product.seller == widget.api.username)
+            Row(
+              children: [
+                OutlinedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _delete(product);
+                  },
+                  child: const Text('Hapus'),
+                ),
+                const SizedBox(width: 12),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _openForm(product);
+                  },
+                  child: const Text('Ubah'),
+                ),
+              ],
+            )
+          else
+            AddToCartButton(api: widget.api, product: product),
         ],
       ),
     ),
@@ -84,14 +185,38 @@ class _ProductScreenState extends State<ProductScreen> {
         ),
       ),
       Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Row(
+          children: [
+            _filter('Kategori', {
+              for (final c in _categories) c.slug: c.name,
+            }, (value) => _category = value),
+            const SizedBox(width: 12),
+            _filter('Kondisi', productConditions, (v) => _condition = v),
+            if (widget.api.isLoggedIn) ...[
+              const SizedBox(width: 12),
+              IconButton.filled(
+                tooltip: 'Jual barang',
+                onPressed: () => _openForm(),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ],
+        ),
+      ),
+      Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: PagedList<Product>(
-          key: ValueKey(_query),
+          key: ValueKey('$_query|$_category|$_condition|$_version'),
           load: (page) => widget.api.page(
             'products/',
             Product.fromJson,
             page: page,
-            query: {if (_query.isNotEmpty) 'q': _query},
+            query: {
+              if (_query.isNotEmpty) 'q': _query,
+              if (_category.isNotEmpty) 'category': _category,
+              if (_condition.isNotEmpty) 'condition': _condition,
+            },
           ),
           emptyMessage:
               'Belum ada barang yang cocok. Coba kata pencarian lain.',

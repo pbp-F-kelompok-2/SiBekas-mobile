@@ -93,6 +93,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
     failing = false;
+    await tester.ensureVisible(find.text('Coba lagi'));
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Buku Kalkulus UI'), findsOneWidget);

@@ -162,6 +162,28 @@ class ApiClient extends ChangeNotifier {
       ProfileData.fromJson(await get('profile/'));
   Future<CartData> cart() async => CartData.fromJson(await get('cart/'));
 
+  Future<List<ProductCategory>> categories() async {
+    final result = <ProductCategory>[];
+    var pageNumber = 0;
+    ApiPage<ProductCategory> data;
+    do {
+      pageNumber++;
+      data = await page(
+        'categories/',
+        ProductCategory.fromJson,
+        page: pageNumber,
+      );
+      result.addAll(data.items);
+    } while (data.hasNext);
+    return result;
+  }
+
+  Future<void> saveProduct(int? id, Map<String, dynamic> body) => id == null
+      ? _request('POST', 'products/', body: body)
+      : _request('PATCH', 'products/$id/', body: body);
+
+  Future<void> deleteProduct(int id) => _request('DELETE', 'products/$id/');
+
   // ----- Modul Cart (Rheza) -----
 
   /// POST cart/items/ : menambah barang ke keranjang.
