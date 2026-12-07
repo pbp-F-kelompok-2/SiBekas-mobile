@@ -15,6 +15,36 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // Diubah setiap kali profil perlu dimuat ulang.
   int _version = 0;
+  // Diubah setiap kali daftar favorit perlu dimuat ulang.
+  int _favVersion = 0;
+
+  Future<void> _removeFavorite(Product product) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.api.removeFavorite(product.id);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _favVersion++);
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Produk dihapus dari favorit.'),
+        action: SnackBarAction(
+          label: 'Urungkan',
+          onPressed: () async {
+            try {
+              await widget.api.addFavorite(product.id);
+              if (mounted) setState(() => _favVersion++);
+            } catch (error) {
+              messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+            }
+          },
+        ),
+      ),
+    );
+  }
 
   Future<void> _logout() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -67,6 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               PagedList<Product>(
+                key: ValueKey('favorites-$_favVersion'),
                 load: (page) => widget.api.page(
                   'profile/favorites/',
                   Product.fromJson,
@@ -74,12 +105,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 emptyMessage:
                     'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
-                itemBuilder: (product) => Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.favorite_outline, color: forest),
-                    title: Text(product.name),
-                    subtitle: Text(rupiah(product.price)),
-                  ),
+                itemBuilder: (product) => _FavoriteCard(
+                  product: product,
+                  onRemove: () => _removeFavorite(product),
                 ),
               ),
             ],
@@ -189,6 +217,58 @@ class _ProfileCard extends StatelessWidget {
               onPressed: onLogout,
               icon: const Icon(Icons.logout),
               label: const Text('Keluar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FavoriteCard extends StatelessWidget {
+  const _FavoriteCard({required this.product, required this.onRemove});
+  final Product product;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            ProductImage(product.imageUrl, size: 72),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    rupiah(product.price),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: forest,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '${product.category} · ${product.condition}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Hapus dari favorit',
+              onPressed: onRemove,
+              icon: const Icon(Icons.favorite, color: forest),
             ),
           ],
         ),

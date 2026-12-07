@@ -163,6 +163,13 @@ class ApiClient extends ChangeNotifier {
 
   Future<ProfileData> updateProfile(Map<String, String> fields) async =>
       ProfileData.fromJson(await _request('PATCH', 'profile/', body: fields));
+  Future<void> addFavorite(int productId) async {
+    await _request('POST', 'profile/favorites/$productId/');
+  }
+
+  Future<void> removeFavorite(int productId) async {
+    await _request('DELETE', 'profile/favorites/$productId/');
+  }
 
   Future<CartData> cart() async => CartData.fromJson(await get('cart/'));
 
