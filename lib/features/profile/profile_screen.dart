@@ -7,6 +7,16 @@ import '../../shared/widgets.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({required this.api, super.key});
   final ApiClient api;
+
+  Future<void> _logout(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await api.logout();
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -22,56 +32,7 @@ class ProfileScreen extends StatelessWidget {
           builder: (profile) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      const CircleAvatar(
-                        radius: 34,
-                        backgroundColor: kiwi,
-                        child: Icon(
-                          Icons.person_outline,
-                          color: forest,
-                          size: 34,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        profile.fullName.isEmpty
-                            ? profile.username
-                            : profile.fullName,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text('@${profile.username}'),
-                      const SizedBox(height: 8),
-                      Text(
-                        profile.isStaff
-                            ? 'Petugas kampus'
-                            : 'Anggota komunitas UI',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Card(
-                child: Column(
-                  children: [
-                    for (final row in [
-                      ('Email', profile.email),
-                      ('Fakultas', profile.faculty),
-                      ('NPM', profile.studentId),
-                      ('Kontak', profile.phone),
-                      ('Alamat', profile.address),
-                      ('Tentang saya', profile.bio),
-                    ])
-                      ListTile(
-                        title: Text(row.$1),
-                        subtitle: Text(row.$2.isEmpty ? 'Belum diisi' : row.$2),
-                      ),
-                  ],
-                ),
-              ),
+              _ProfileCard(profile: profile, onLogout: () => _logout(context)),
               const SizedBox(height: 12),
               Text(
                 'Barang favorit',
@@ -84,7 +45,7 @@ class ProfileScreen extends StatelessWidget {
                   page: page,
                 ),
                 emptyMessage:
-                    'Belum ada barang favorit. Favorit dari website juga akan tampil di sini.',
+                    'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
                 itemBuilder: (product) => Card(
                   child: ListTile(
                     leading: const Icon(Icons.favorite_outline, color: forest),
@@ -99,4 +60,101 @@ class ProfileScreen extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({required this.profile, required this.onLogout});
+  final ProfileData profile;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final displayName = profile.fullName.isEmpty
+        ? profile.username
+        : profile.fullName;
+    final initial = displayName.characters.first.toUpperCase();
+    String orEmpty(String value) => value.isEmpty ? 'Belum diisi' : value;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: kiwi,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: forest, width: 2),
+                ),
+                child: Text(
+                  initial,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: forest,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              displayName,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge,
+            ),
+            Text('@${profile.username}', textAlign: TextAlign.center),
+            const SizedBox(height: 4),
+            Text(
+              profile.isStaff
+                  ? 'Petugas kampus'
+                  : (profile.faculty.isEmpty
+                        ? 'Fakultas belum diisi'
+                        : profile.faculty),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              profile.bio.isEmpty
+                  ? 'Belum ada deskripsi tentang saya.'
+                  : profile.bio,
+              textAlign: TextAlign.center,
+            ),
+            const Divider(height: 32),
+            for (final row in [
+              ('NPM', orEmpty(profile.studentId)),
+              ('Email', profile.email),
+              ('Telepon', orEmpty(profile.phone)),
+              ('Alamat', orEmpty(profile.address)),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(row.$1, style: theme.textTheme.bodySmall),
+                    Text(
+                      row.$2,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onLogout,
+              icon: const Icon(Icons.logout),
+              label: const Text('Keluar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
