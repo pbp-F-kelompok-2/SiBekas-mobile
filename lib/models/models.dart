@@ -9,8 +9,12 @@ class Product {
     required this.seller,
     required this.category,
     required this.imageUrl,
+    this.conditionCode = '',
+    this.categoryId,
   });
   final int id, price, stock;
+  final String conditionCode;
+  final int? categoryId;
   final String name, description, condition, seller, category, imageUrl;
   factory Product.fromJson(Map<String, dynamic> json) => Product(
     id: json['id'] as int,
@@ -24,7 +28,21 @@ class Product {
         (json['category'] as Map<String, dynamic>?)?['name'] as String? ??
         'Lainnya',
     imageUrl: json['image_url'] as String? ?? '',
+    conditionCode: json['condition'] as String? ?? '',
+    categoryId: (json['category'] as Map<String, dynamic>?)?['id'] as int?,
   );
+}
+
+class ProductCategory {
+  const ProductCategory(this.id, this.name, this.slug);
+  final int id;
+  final String name, slug;
+  factory ProductCategory.fromJson(Map<String, dynamic> json) =>
+      ProductCategory(
+        json['id'] as int,
+        json['name'] as String,
+        json['slug'] as String,
+      );
 }
 
 class ProfileData {
