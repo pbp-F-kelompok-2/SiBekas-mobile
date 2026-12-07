@@ -3,18 +3,41 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../shared/widgets.dart';
+import 'edit_profile_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({required this.api, super.key});
   final ApiClient api;
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
 
-  Future<void> _logout(BuildContext context) async {
+class _ProfileScreenState extends State<ProfileScreen> {
+  // Diubah setiap kali profil perlu dimuat ulang.
+  int _version = 0;
+
+  Future<void> _logout() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await api.logout();
+      await widget.api.logout();
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.toString())));
     }
+  }
+
+  Future<void> _edit(ProfileData profile) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final updated = await Navigator.push<ProfileData>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(api: widget.api, profile: profile),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() => _version++);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Profil berhasil diperbarui!')),
+    );
   }
 
   @override
@@ -28,18 +51,23 @@ class ProfileScreen extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: RemoteContent<ProfileData>(
-          load: api.profile,
+          key: ValueKey(_version),
+          load: widget.api.profile,
           builder: (profile) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ProfileCard(profile: profile, onLogout: () => _logout(context)),
+              _ProfileCard(
+                profile: profile,
+                onEdit: () => _edit(profile),
+                onLogout: _logout,
+              ),
               const SizedBox(height: 12),
               Text(
                 'Barang favorit',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               PagedList<Product>(
-                load: (page) => api.page(
+                load: (page) => widget.api.page(
                   'profile/favorites/',
                   Product.fromJson,
                   page: page,
@@ -63,9 +91,13 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.profile, required this.onLogout});
+  const _ProfileCard({
+    required this.profile,
+    required this.onEdit,
+    required this.onLogout,
+  });
   final ProfileData profile;
-  final VoidCallback onLogout;
+  final VoidCallback onEdit, onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +178,12 @@ class _ProfileCard extends StatelessWidget {
                   ],
                 ),
               ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Ubah profil'),
+            ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: onLogout,
