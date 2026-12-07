@@ -55,6 +55,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus akun?'),
+        content: const Text(
+          'Akun kamu akan dihapus secara permanen. Akun yang memiliki '
+          'riwayat pesanan tidak dapat dihapus agar catatan transaksi tetap tersedia.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus akun'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.api.deleteAccount();
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _edit(ProfileData profile) async {
     final messenger = ScaffoldMessenger.of(context);
     final updated = await Navigator.push<ProfileData>(
@@ -90,6 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 profile: profile,
                 onEdit: () => _edit(profile),
                 onLogout: _logout,
+                onDelete: _deleteAccount,
               ),
               const SizedBox(height: 12),
               Text(
@@ -123,9 +157,10 @@ class _ProfileCard extends StatelessWidget {
     required this.profile,
     required this.onEdit,
     required this.onLogout,
+    required this.onDelete,
   });
   final ProfileData profile;
-  final VoidCallback onEdit, onLogout;
+  final VoidCallback onEdit, onLogout, onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -217,6 +252,14 @@ class _ProfileCard extends StatelessWidget {
               onPressed: onLogout,
               icon: const Icon(Icons.logout),
               label: const Text('Keluar'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: onDelete,
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              child: const Text('Hapus akun'),
             ),
           ],
         ),

@@ -171,6 +171,13 @@ class ApiClient extends ChangeNotifier {
     await _request('DELETE', 'profile/favorites/$productId/');
   }
 
+  Future<void> deleteAccount() async {
+    await _request('DELETE', 'profile/account/');
+    _token = null;
+    username = null;
+    notifyListeners();
+  }
+
   Future<CartData> cart() async => CartData.fromJson(await get('cart/'));
 
   Future<List<ProductCategory>> categories() async {
