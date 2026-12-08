@@ -16,7 +16,7 @@ Proyek Akhir Semester Pemrograman Berbasis Platform (CSGE602022), Gasal 2026/202
 - [Rancangan wireframe lima modul](docs/wireframes.svg)
 - [Pratinjau tampilan Flutter](docs/previews/README.md) (menggunakan fixture pengujian)
 - **Figma:** belum tersedia; tautan desain final akan ditambahkan setelah checkpoint 1. Wireframe awal tersedia di repositori.
-- **APK release (GitHub Releases dan Bitrise):** belum diterbitkan; ditambahkan pada tahap pengumpulan akhir. Build debug lokal dipakai untuk verifikasi kerangka aplikasi.
+- **APK release (GitHub Releases dan Bitrise):** lihat [alur rilis Android](docs/android-release.md).
 
 ## Anggota dan pembagian modul
 
@@ -36,7 +36,7 @@ Anggota dan pemilik modul mengikuti proyek web PTS. Setiap anggota mengembangkan
 
 **Rheza Abdilla - Cart.** Bertanggung jawab atas penambahan barang ke keranjang, daftar item, perubahan jumlah, penghapusan item dan subtotal yang mengikuti stok terbaru. Melanjutkan `Cart`, `CartItem` dan aturan `cart_summary` di web; menjaga agar produk sendiri/tidak tersedia tidak masuk subtotal dan mutasi hanya berlaku untuk keranjang pemilik. Dasar checkpoint 1: halaman keranjang mengambil item, ketersediaan dan subtotal dari API. Sudah tersedia: tambah barang dari detail produk, ubah jumlah lewat tombol dan form, hapus dengan konfirmasi, pilih barang, dan checkout ambil di kampus (COD) yang membuat pesanan di modul Order. Ikut memelihara komponen navigasi/layout bersama sesuai peran pada web.
 
-**Faris Salman Azhari - Order.** Bertanggung jawab atas checkout COD/ambil kampus dan kurir, riwayat/detail pesanan, dashboard penjualan, pembatalan, nomor resi, serta transisi status dua pihak hingga pembeli mengonfirmasi penerimaan. Melanjutkan `Order`, `OrderItem`, `OrderEvent` dan service transaksi web agar validasi stok, harga dan otorisasi tetap dihitung di server. Dasar checkpoint 1: riwayat pembelian/penjualan dari API dan endpoint detail pembeli tersedia, termasuk antrean API khusus petugas. Tahap berikutnya melengkapi form checkout dan aksi transaksi mobile, UI petugas, integrasi ongkir, deployment PWS serta koordinasi APK GitHub Releases/Bitrise.
+**Faris Salman Azhari - Order.** Checkout mendukung ambil di kampus dan pengiriman kurir dengan ongkir AgenWebsite. Pembeli dapat melihat riwayat dan detail, membatalkan sebelum pengiriman, dan mengonfirmasi penerimaan. Penjual dapat melihat dashboard penjualan, menandai pesanan siap diambil atau memasukkan resi pengiriman. Petugas memiliki antrean serah terima kampus. Django memakai `Order`, `OrderItem`, `OrderEvent`, serta service transaksi web untuk memvalidasi stok, harga, ongkir, dan otorisasi. Lihat [kontrak API Order](docs/api.md#checkout-dan-aksi-pesanan) dan [alur rilis Android](docs/android-release.md).
 
 **Alfan Kurnia Karim - Review.** Bertanggung jawab atas daftar ulasan, rating 1-5, rata-rata rating dan tambah/edit/hapus ulasan untuk pembelian yang selesai. Melanjutkan model `Review`; menjaga aturan satu ulasan per pengguna/produk, verified purchase, batas 500 karakter dan otorisasi penulis pada API. Dasar checkpoint 1: daftar ulasan publik, filter produk pada API dan filter ulasan sendiri pada mobile sudah tersedia. Tahap berikutnya melengkapi endpoint dan form tulis ulasan, ringkasan rating produk, serta tema gelap bersama sesuai fitur web.
 
@@ -47,7 +47,7 @@ Pembagian ini merupakan scoping awal berdasarkan tanggung jawab PTS, untuk dilan
 - **Pengunjung:** melihat katalog, mencari barang, melihat detail dan ulasan publik; masuk sebelum membuka data pribadi.
 - **Pembeli:** mengelola profil/favorit, keranjang, checkout, memantau/membatalkan pesanan, mengonfirmasi penerimaan, dan mengulas pembelian selesai.
 - **Penjual:** mengelola listing sendiri, melihat pesanan penjualan, menyiapkan/mengirim barang dan mengisi resi. Satu akun mahasiswa dapat berperan sebagai pembeli sekaligus penjual.
-- **Petugas kampus/admin:** akun Django berstatus staff memantau antrean kampus dan menyiapkan serah terima. Pengelolaan master data tetap melalui Django Admin. Endpoint antrean staff tersedia pada checkpoint 1; halaman petugas mobile dilanjutkan pada modul Order.
+- **Petugas kampus/admin:** akun Django berstatus staff dapat membuka tab **Petugas** di Pesanan, memantau antrean kampus, dan menandai pesanan siap diserahkan. Pengelolaan master data tetap melalui Django Admin.
 
 ## Cakupan checkpoint 1
 
@@ -133,7 +133,7 @@ flutter test
 flutter build apk --debug
 ```
 
-APK debug hasil build: `build/app/outputs/flutter-apk/app-debug.apk` (tidak dilacak Git). Signing release, publikasi GitHub Releases dan integrasi akun Bitrise diselesaikan menjelang pengumpulan akhir; APK debug tidak menggantikan submisi release.
+APK debug hasil build ada di `build/app/outputs/flutter-apk/app-debug.apk`. Build distribusi memakai keystore tim dan workflow [GitHub Releases dan Bitrise](docs/android-release.md).
 
 Setiap anggota bekerja pada branch modulnya dan mengajukan pull request ke `main`. Perubahan API dibuat pada repositori web dengan kontrak respons yang disepakati di [docs/api.md](docs/api.md); perbarui dokumentasi dan pengujian bila kontrak berubah. Jangan commit `.env`, database, token, password, signing key atau folder build.
 
