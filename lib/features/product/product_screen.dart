@@ -87,7 +87,13 @@ class _ProductScreenState extends State<ProductScreen> {
     child: DropdownButtonFormField<String>(
       initialValue: '',
       isExpanded: true,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+      ),
       items: [
         for (final entry in {'': 'Semua', ...options}.entries)
           DropdownMenuItem(value: entry.key, child: Text(entry.value)),
@@ -162,14 +168,45 @@ class _ProductScreenState extends State<ProductScreen> {
       ),
     ),
   );
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const ModuleHeader(
-        'Temukan barangmu.',
-        'Lebih hemat untukmu, lebih baik untuk bumi. Jelajahi barang preloved dari komunitas UI.',
+      // Hanya ganti tampilan header agar mirip gambar
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFACC15),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Text(
+                'KATALOG',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Semua barang preloved',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+                color: forest,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Temukan barang bekas berkualitas dari sesama mahasiswa UI.',
+              style: TextStyle(color: Color(0xFF615C51)),
+            ),
+          ],
+        ),
       ),
+      // Search bar dibuat membulat (pill)
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: TextField(
@@ -177,16 +214,20 @@ class _ProductScreenState extends State<ProductScreen> {
           textInputAction: TextInputAction.search,
           onSubmitted: (value) => setState(() => _query = value.trim()),
           decoration: InputDecoration(
-            hintText: 'Cari buku, barang kos, dan lainnya...',
+            hintText: 'Cari nama barang...',
+            filled: true,
+            fillColor: Colors.white,
             prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               tooltip: 'Cari produk',
               onPressed: () => setState(() => _query = _search.text.trim()),
               icon: const Icon(Icons.arrow_forward),
             ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
           ),
         ),
       ),
+      // Baris filter tetap sama persis
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: Row(
@@ -207,6 +248,7 @@ class _ProductScreenState extends State<ProductScreen> {
           ],
         ),
       ),
+      // List produk dengan gaya badge kondisi & tombol favorit
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: PagedList<Product>(
@@ -224,56 +266,76 @@ class _ProductScreenState extends State<ProductScreen> {
           emptyMessage:
               'Belum ada barang yang cocok. Coba kata pencarian lain.',
           itemBuilder: (product) => Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: Colors.grey.shade200),
+            ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
               onTap: () => _showProduct(product),
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(12),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ProductImage(product.imageUrl),
+                    ProductImage(product.imageUrl, size: 96),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            product.category.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: forest,
-                              letterSpacing: 1,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE6F4EA),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              product.stock == 0
+                                  ? 'Sudah terjual'
+                                  : product.condition,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: forest,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
                             product.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            rupiah(product.price),
-                            style: const TextStyle(
-                              color: forest,
                               fontWeight: FontWeight.w800,
+                              fontSize: 15,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            product.stock == 0
-                                ? 'Sudah terjual'
-                                : product.condition,
-                            style: const TextStyle(fontSize: 12),
+                            rupiah(product.price),
+                            style: const TextStyle(
+                              color: forest,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            product.seller,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
                           ),
                         ],
                       ),
                     ),
+                    FavoriteButton(api: widget.api, product: product),
                   ],
                 ),
               ),

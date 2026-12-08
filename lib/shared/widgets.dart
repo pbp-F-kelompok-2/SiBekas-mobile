@@ -130,11 +130,19 @@ class PagedList<T> extends StatefulWidget {
     required this.load,
     required this.itemBuilder,
     required this.emptyMessage,
+    this.gridColumns = 1,
+    this.gridAspectRatio = 0.60,
+    this.showCount = false,
     super.key,
   });
+
   final Future<ApiPage<T>> Function(int page) load;
   final Widget Function(T item) itemBuilder;
   final String emptyMessage;
+  final int gridColumns;
+  final double gridAspectRatio;
+  final bool showCount;
+
   @override
   State<PagedList<T>> createState() => _PagedListState<T>();
 }
@@ -144,6 +152,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
   int _page = 0;
   bool _loading = false, _hasNext = true;
   String? _error;
+
   @override
   void initState() {
     super.initState();
@@ -177,15 +186,46 @@ class _PagedListState<T> extends State<PagedList<T>> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton.icon(
-          onPressed: _loading ? null : () => _fetch(reset: true),
-          icon: const Icon(Icons.refresh),
-          label: const Text('Perbarui'),
-        ),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (widget.showCount)
+            Text(
+              _loading && _items.isEmpty
+                  ? 'Memuat barang...'
+                  : 'Menampilkan ${_items.length} barang',
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w500,
+              ),
+            )
+          else
+            const SizedBox.shrink(),
+          TextButton.icon(
+            onPressed: _loading ? null : () => _fetch(reset: true),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Perbarui'),
+          ),
+        ],
       ),
-      ..._items.map(widget.itemBuilder),
+      if (_items.isNotEmpty)
+        if (widget.gridColumns > 1)
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 4),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: widget.gridColumns,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: widget.gridAspectRatio,
+            ),
+            itemCount: _items.length,
+            itemBuilder: (context, index) => widget.itemBuilder(_items[index]),
+          )
+        else
+          ..._items.map(widget.itemBuilder),
       if (_loading)
         const Padding(
           padding: EdgeInsets.all(24),
@@ -203,25 +243,38 @@ class _PagedListState<T> extends State<PagedList<T>> {
       if (!_loading && _error == null && _items.isEmpty)
         MessagePanel(widget.emptyMessage),
       if (!_loading && _error == null && _hasNext && _items.isNotEmpty)
-        OutlinedButton(onPressed: _fetch, child: const Text('Muat berikutnya')),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: OutlinedButton(
+            onPressed: _fetch,
+            child: const Text('Muat berikutnya'),
+          ),
+        ),
     ],
   );
 }
 
 class ProductImage extends StatelessWidget {
-  const ProductImage(this.url, {this.size = 88, super.key});
+  const ProductImage(
+    this.url, {
+    this.size = 88,
+    this.borderRadius = 14,
+    super.key,
+  });
   final String url;
   final double size;
+  final double borderRadius;
+
   @override
   Widget build(BuildContext context) {
     final placeholder = Container(
-      color: const Color(0xFFE1EDE4),
+      color: const Color(0xFFE7F0C3),
       width: size,
       height: size,
-      child: const Icon(Icons.shopping_bag_outlined, color: forest),
+      child: const Icon(Icons.shopping_bag_outlined, color: forest, size: 36),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(borderRadius),
       child: url.isEmpty
           ? placeholder
           : Image.network(
