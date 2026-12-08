@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'core/api_client.dart';
 import 'core/theme.dart';
 import 'features/auth/login_screen.dart';
+import 'features/product/product_form_screen.dart';
 import 'features/product/product_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/cart/cart_login_prompt.dart';
 import 'features/cart/cart_screen.dart';
 import 'features/order/order_screen.dart';
 import 'features/review/review_screen.dart';
+import 'shared/footer.dart';
 import 'shared/widgets.dart';
 
 class SiBekasApp extends StatelessWidget {
@@ -45,13 +47,63 @@ class _AppShellState extends State<AppShell> {
     'Profil saya',
   ];
 
+  // Posisi tombol "Jual" di navbar bawah. Tombol ini bukan tab,
+  // melainkan membuka form jual barang.
+  static const _sellNavIndex = 2;
+
   int _selected = _catalogTab;
+  // Dinaikkan setelah barang baru tersimpan supaya katalog dimuat ulang.
+  int _refreshCount = 0;
   bool _loggingOut = false;
 
   void _openTab(int index) {
     setState(() {
       _selected = index;
     });
+  }
+
+  /// Navbar bawah punya satu tombol tambahan (Jual) di tengah,
+  /// jadi posisi setelahnya bergeser satu dari nomor tab.
+  void _onNavTap(int index) {
+    if (index == _sellNavIndex) {
+      _openSellForm();
+    } else if (index > _sellNavIndex) {
+      _openTab(index - 1);
+    } else {
+      _openTab(index);
+    }
+  }
+
+  /// Membuka form jual barang. Pengunjung yang belum login diarahkan
+  /// ke halaman masuk dulu.
+  Future<void> _openSellForm() async {
+    if (!widget.api.isLoggedIn) {
+      _login();
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final categories = await widget.api.categories();
+      if (!mounted) return;
+      final saved = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              ProductFormScreen(api: widget.api, categories: categories),
+        ),
+      );
+      if (saved == true && mounted) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Produk berhasil disimpan.')),
+        );
+        setState(() {
+          _selected = _catalogTab;
+          _refreshCount++;
+        });
+      }
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   void _login() {
@@ -207,6 +259,17 @@ class _AppShellState extends State<AppShell> {
                   )
                 : null,
           ),
+          ListTile(
+            leading: const Icon(Icons.storefront_outlined, color: forest),
+            title: const Text(
+              'Jual barang',
+              style: TextStyle(color: forest, fontWeight: FontWeight.w600),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              _openSellForm();
+            },
+          ),
           _buildDrawerItem(
             icon: Icons.receipt_long_outlined,
             label: 'Pesanan',
@@ -276,6 +339,14 @@ class _AppShellState extends State<AppShell> {
               _reviewTab => ReviewScreen(api: api),
               _ => ProfileScreen(api: api),
             };
+      // Tinggi layar dikurangi header, navbar bawah, dan tepi sistem.
+      final media = MediaQuery.of(context);
+      final pageHeight =
+          media.size.height -
+          media.padding.top -
+          media.padding.bottom -
+          kToolbarHeight -
+          kBottomNavigationBarHeight;
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
@@ -308,18 +379,38 @@ class _AppShellState extends State<AppShell> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: SingleChildScrollView(
                 key: ValueKey('$_selected-${api.username}'),
-                padding: const EdgeInsets.only(bottom: 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (needsLogin && _selected != _cartTab)
-                      ModuleHeader(
-                        _titles[_selected],
-                        'Satu akun untuk aplikasi mobile dan website SiBekas.',
+                    // Isi halaman dibuat minimal setinggi layar, supaya di
+                    // halaman yang isinya pendek footer tidak ikut naik.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: pageHeight),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (needsLogin && _selected != _cartTab)
+                            ModuleHeader(
+                              _titles[_selected],
+                              'Satu akun untuk aplikasi mobile dan website SiBekas.',
+                            ),
+                          KeyedSubtree(
+                            key: ValueKey(
+                              'screen-$_selected-${api.username}-$_refreshCount',
+                            ),
+                            child: screen,
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                       ),
-                    KeyedSubtree(
-                      key: ValueKey('screen-$_selected-${api.username}'),
-                      child: screen,
+                    ),
+                    SiBekasFooter(
+                      onOpenCatalog: () => _openTab(_catalogTab),
+                      onOpenCart: () => _openTab(_cartTab),
+                      onOpenProfile: () => _openTab(_profileTab),
+                      onOpenOrders: () => _openTab(_orderTab),
+                      onOpenReviews: () => _openTab(_reviewTab),
+                      onSell: _openSellForm,
                     ),
                   ],
                 ),
@@ -335,12 +426,14 @@ class _AppShellState extends State<AppShell> {
             type: BottomNavigationBarType.fixed,
             backgroundColor: Colors.white,
             elevation: 0,
-            currentIndex: _selected,
+            currentIndex: _selected >= _sellNavIndex
+                ? _selected + 1
+                : _selected,
             selectedItemColor: orange,
             unselectedItemColor: forest,
-            selectedFontSize: 12,
-            unselectedFontSize: 12,
-            onTap: _openTab,
+            selectedFontSize: 11,
+            unselectedFontSize: 11,
+            onTap: _onNavTap,
             items: [
               const BottomNavigationBarItem(
                 icon: Icon(Icons.search),
@@ -349,6 +442,10 @@ class _AppShellState extends State<AppShell> {
               BottomNavigationBarItem(
                 icon: _buildCartIcon(api.cartCount),
                 label: 'Keranjang',
+              ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.storefront_outlined),
+                label: 'Jual',
               ),
               const BottomNavigationBarItem(
                 icon: Icon(Icons.receipt_long_outlined),
