@@ -5,6 +5,15 @@ import 'package:sibekas_mobile/app.dart';
 import 'package:sibekas_mobile/core/api_client.dart';
 import 'fixtures.dart';
 
+/// Tombol di navbar bawah. Footer punya tulisan yang sama (misalnya
+/// "Keranjang"), jadi pencariannya dibatasi ke navbar saja.
+Finder navItem(String label) {
+  return find.descendant(
+    of: find.byType(BottomNavigationBar),
+    matching: find.text(label),
+  );
+}
+
 void main() {
   testWidgets('Guest can navigate all modules; private screens request login', (
     tester,
@@ -17,11 +26,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buku Kalkulus UI'), findsOneWidget);
     for (final tab in ['Profil', 'Keranjang', 'Pesanan']) {
-      await tester.tap(find.text(tab));
+      await tester.tap(navItem(tab));
       await tester.pumpAndSettle();
       expect(find.text('Masuk ke akun'), findsOneWidget);
     }
-    await tester.tap(find.text('Ulasan'));
+    await tester.tap(navItem('Ulasan'));
     await tester.pumpAndSettle();
     expect(find.text('Bukunya terawat dan sesuai deskripsi.'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -58,13 +67,13 @@ void main() {
       // Angka keranjang di header dan navbar diambil dari server saat login.
       expect(api.cartCount, 2);
       expect(find.text('2'), findsNWidgets(2));
-      await tester.tap(find.text('Profil'));
+      await tester.tap(navItem('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('Mahasiswa UI'), findsOneWidget);
-      await tester.tap(find.text('Keranjang'));
+      await tester.tap(navItem('Keranjang'));
       await tester.pumpAndSettle();
       expect(find.text('Subtotal (2 barang)'), findsOneWidget);
-      await tester.tap(find.text('Pesanan'));
+      await tester.tap(navItem('Pesanan'));
       await tester.pumpAndSettle();
       expect(find.text('SB-261116-ABCD1234'), findsOneWidget);
       await tester.tap(find.byTooltip('Menu'));
@@ -105,6 +114,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buku Kalkulus UI'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'kalkulus');
+    await tester.ensureVisible(find.byTooltip('Cari produk'));
     await tester.tap(find.byTooltip('Cari produk'));
     await tester.pumpAndSettle();
     expect(queries.last, 'kalkulus');

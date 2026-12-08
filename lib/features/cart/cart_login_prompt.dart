@@ -50,7 +50,8 @@ class CartLoginPrompt extends StatelessWidget {
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 32),
+          // Jarak supaya ikon, tulisan, dan tombol berada di tengah layar.
+          const SizedBox(height: 96),
           Center(
             child: Container(
               width: 88,
