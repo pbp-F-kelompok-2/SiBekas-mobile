@@ -128,7 +128,7 @@ class _MyProductsSectionState extends State<MyProductsSection> {
               width: 72,
               height: 72,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox(
+              errorBuilder: (_, _, _) => const SizedBox(
                 width: 72,
                 height: 72,
                 child: Icon(Icons.image_not_supported_outlined),

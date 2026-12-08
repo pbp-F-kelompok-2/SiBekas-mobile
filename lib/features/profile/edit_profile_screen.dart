@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../models/models.dart';
-import '../product/my_products_section.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
