@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sibekas_mobile/features/product/my_products_section.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
@@ -144,6 +145,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onRemove: () => _removeFavorite(product),
                 ),
               ),
+              const SizedBox(height: 16),
+              MyProductsSection(api: widget.api),
             ],
           ),
         ),

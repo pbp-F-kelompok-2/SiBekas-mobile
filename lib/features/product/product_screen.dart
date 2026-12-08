@@ -5,6 +5,7 @@ import '../../models/models.dart';
 import '../../shared/widgets.dart';
 import '../cart/add_to_cart_button.dart';
 import 'product_form_screen.dart';
+import 'favorite_button.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({required this.api, super.key});
@@ -133,6 +134,8 @@ class _ProductScreenState extends State<ProductScreen> {
           const SizedBox(height: 16),
           Text(product.description),
           const SizedBox(height: 24),
+          FavoriteButton(api: widget.api, product: product),
+          const SizedBox(height: 16),
           if (product.seller == widget.api.username)
             Row(
               children: [
