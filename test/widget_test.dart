@@ -40,6 +40,8 @@ void main() {
       addTearDown(api.dispose);
       await tester.pumpWidget(SiBekasApp(api: api));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -53,16 +55,21 @@ void main() {
       await tester.tap(find.text('Masuk ke SiBekas'));
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isTrue);
+      // Angka keranjang di header dan navbar diambil dari server saat login.
+      expect(api.cartCount, 2);
+      expect(find.text('2'), findsNWidgets(2));
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('Mahasiswa UI'), findsOneWidget);
       await tester.tap(find.text('Keranjang'));
       await tester.pumpAndSettle();
-      expect(find.text('Rp 45.000 x 2 = Rp 90.000'), findsOneWidget);
+      expect(find.text('Subtotal (2 barang)'), findsOneWidget);
       await tester.tap(find.text('Pesanan'));
       await tester.pumpAndSettle();
       expect(find.text('SB-261116-ABCD1234'), findsOneWidget);
-      await tester.tap(find.byTooltip('Keluar'));
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isFalse);
       expect(find.text('Masuk ke akun'), findsOneWidget);

@@ -36,6 +36,9 @@ class ApiClient extends ChangeNotifier {
   String? username;
   bool get isLoggedIn => _token != null;
 
+  /// Jumlah barang di keranjang, ditampilkan sebagai angka di header dan navbar.
+  int cartCount = 0;
+
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
       _request('GET', path, query: query);
 
@@ -62,6 +65,7 @@ class ApiClient extends ChangeNotifier {
       if (response.statusCode == 401 && _token != null) {
         _token = null;
         username = null;
+        cartCount = 0;
         notifyListeners();
       }
       Map<String, dynamic> data;
@@ -115,6 +119,7 @@ class ApiClient extends ChangeNotifier {
       body: {'username': username.trim(), 'password': password},
     );
     _startSession(data);
+    await refreshCartCount();
   }
 
   Future<void> register({
@@ -134,12 +139,14 @@ class ApiClient extends ChangeNotifier {
       },
     );
     _startSession(data);
+    await refreshCartCount();
   }
 
   Future<void> logout() async {
     await _request('POST', 'auth/logout/');
     _token = null;
     username = null;
+    cartCount = 0;
     notifyListeners();
   }
 
@@ -175,10 +182,33 @@ class ApiClient extends ChangeNotifier {
     await _request('DELETE', 'profile/account/');
     _token = null;
     username = null;
+    cartCount = 0;
     notifyListeners();
   }
 
-  Future<CartData> cart() async => CartData.fromJson(await get('cart/'));
+  /// GET cart/ : mengambil isi keranjang.
+  Future<CartData> cart() async {
+    final cart = CartData.fromJson(await get('cart/'));
+    _updateCartCount(cart);
+    return cart;
+  }
+
+  /// Menyimpan jumlah barang terbaru dan memberi tahu widget yang menampilkannya.
+  void _updateCartCount(CartData cart) {
+    if (cartCount != cart.totalItems) {
+      cartCount = cart.totalItems;
+      notifyListeners();
+    }
+  }
+
+  /// Dipanggil setelah login atau checkout supaya angka keranjang ikut benar.
+  Future<void> refreshCartCount() async {
+    try {
+      await cart();
+    } on ApiException {
+      // Angka keranjang bukan hal penting; biarkan nilai lama kalau gagal.
+    }
+  }
 
   Future<List<ProductCategory>> categories() async {
     final result = <ProductCategory>[];
@@ -211,7 +241,9 @@ class ApiClient extends ChangeNotifier {
       'cart/items/',
       body: {'product': productId, 'quantity': quantity},
     );
-    return CartData.fromJson(data);
+    final cart = CartData.fromJson(data);
+    _updateCartCount(cart);
+    return cart;
   }
 
   /// PATCH cart/items/{id}/ : mengubah jumlah satu barang.
@@ -221,13 +253,17 @@ class ApiClient extends ChangeNotifier {
       'cart/items/$itemId/',
       body: {'quantity': quantity},
     );
-    return CartData.fromJson(data);
+    final cart = CartData.fromJson(data);
+    _updateCartCount(cart);
+    return cart;
   }
 
   /// DELETE cart/items/{id}/ : menghapus satu barang dari keranjang.
   Future<CartData> removeCartItem(int itemId) async {
     final data = await _request('DELETE', 'cart/items/$itemId/');
-    return CartData.fromJson(data);
+    final cart = CartData.fromJson(data);
+    _updateCartCount(cart);
+    return cart;
   }
 
   /// POST orders/checkout/ : membuat pesanan dari barang keranjang terpilih.
