@@ -36,12 +36,17 @@ Future<List<http.Request>> pumpCart(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Cart shows items from the API', (tester) async {
+  testWidgets('Cart shows items from the API with everything selected', (
+    tester,
+  ) async {
     await pumpCart(tester);
     expect(find.text('Buku Kalkulus UI'), findsOneWidget);
-    expect(find.text('Rp 45.000 x 2 = Rp 90.000'), findsOneWidget);
-    expect(find.text('Dipilih 0 barang'), findsOneWidget);
-    expect(find.text('Rp 0'), findsOneWidget);
+    expect(find.text('penjual_ui · Baik'), findsOneWidget);
+    expect(find.text('Rp 45.000'), findsOneWidget);
+    expect(find.text('Stok maksimal tercapai (2 unit).'), findsOneWidget);
+    expect(find.text('Subtotal (2 barang)'), findsOneWidget);
+    // Subtotal dan Total sama-sama menampilkan Rp 90.000.
+    expect(find.text('Rp 90.000'), findsNWidgets(2));
   });
 
   testWidgets('Minus button sends PATCH with the new quantity', (tester) async {
@@ -51,7 +56,7 @@ void main() {
     expect(requests.last.method, 'PATCH');
     expect(requests.last.url.path, '/api/v1/cart/items/7/');
     expect(jsonDecode(requests.last.body), {'quantity': 1});
-    expect(find.text('Rp 45.000 x 1 = Rp 45.000'), findsOneWidget);
+    expect(find.text('Subtotal (1 barang)'), findsOneWidget);
     expect(find.text('Jumlah barang diperbarui.'), findsOneWidget);
   });
 
@@ -75,19 +80,27 @@ void main() {
     await tester.tap(find.byTooltip('Hapus barang'));
     await tester.pumpAndSettle();
     expect(find.text('Hapus barang?'), findsOneWidget);
-    await tester.tap(find.text('Hapus'));
+    await tester.tap(find.text('Ya, hapus'));
     await tester.pumpAndSettle();
     expect(requests.last.method, 'DELETE');
     expect(find.text('Keranjang masih kosong.'), findsOneWidget);
   });
 
-  testWidgets('Selected item can be checked out', (tester) async {
-    final requests = await pumpCart(tester);
+  testWidgets('Unticking an item removes it from the summary', (tester) async {
+    await pumpCart(tester);
     await tester.tap(find.byType(Checkbox).last);
     await tester.pumpAndSettle();
-    expect(find.text('Dipilih 2 barang'), findsOneWidget);
-    expect(find.text('Rp 90.000'), findsOneWidget);
-    await tester.tap(find.text('Checkout barang terpilih'));
+    expect(find.text('Subtotal (0 barang)'), findsOneWidget);
+    // "Pilih semua" mencentang kembali semua barang.
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Subtotal (2 barang)'), findsOneWidget);
+  });
+
+  testWidgets('Selected item can be checked out', (tester) async {
+    final requests = await pumpCart(tester);
+    await tester.ensureVisible(find.text('Lanjut ke checkout'));
+    await tester.tap(find.text('Lanjut ke checkout'));
     await tester.pumpAndSettle();
     // Nama, telepon, dan titik temu terisi dari profil.
     expect(find.text('Mahasiswa UI'), findsOneWidget);
@@ -106,17 +119,12 @@ void main() {
     );
   });
 
-  testWidgets('Select all then delete selected removes the items', (
-    tester,
-  ) async {
+  testWidgets('Delete selected removes every ticked item', (tester) async {
     final requests = await pumpCart(tester);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(find.text('Dipilih 2 barang'), findsOneWidget);
     await tester.tap(find.text('Hapus terpilih'));
     await tester.pumpAndSettle();
     expect(find.text('Hapus barang terpilih?'), findsOneWidget);
-    await tester.tap(find.text('Hapus'));
+    await tester.tap(find.text('Ya, hapus'));
     await tester.pumpAndSettle();
     final deletes = requests.where((request) => request.method == 'DELETE');
     expect(deletes.length, 1);
