@@ -1,0 +1,64 @@
+name: Android release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag versi yang sudah ada di GitHub, misalnya v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: Build and verify signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SIBEKAS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SIBEKAS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SIBEKAS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          : "${KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64}"
+          umask 077
+          export SIBEKAS_KEYSTORE_PATH="$RUNNER_TEMP/sibekas-release.jks"
+          trap 'rm -f "$SIBEKAS_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIBEKAS_KEYSTORE_PATH"
+          flutter build apk --release --no-pub
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$apksigner" verify build/app/outputs/flutter-apk/app-release.apk
+          cp build/app/outputs/flutter-apk/app-release.apk sibekas-release.apk
+      - name: Attach APK to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          if draft="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"; then
+            if [ "$draft" != true ]; then
+              echo "Release $RELEASE_TAG sudah diterbitkan."
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" sibekas-release.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" sibekas-release.apk \
+              --draft --verify-tag --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi

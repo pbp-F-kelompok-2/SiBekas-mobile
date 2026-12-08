@@ -1,4 +1,4 @@
-# Kontrak API Checkpoint 1
+# Kontrak API SiBekas Mobile
 
 Base URL PWS: `https://faris-salman-sibekas.pws.cs.ui.ac.id/api/v1/`.
 Implementasi berada pada repositori [SiBekas](https://github.com/pbp-F-kelompok-2/SiBekas), memakai model/database web yang sama. Semua path berikut relatif terhadap base URL dan diakhiri `/`.
@@ -19,9 +19,12 @@ Implementasi berada pada repositori [SiBekas](https://github.com/pbp-F-kelompok-
 | Rheza / Cart | POST | `cart/items/` | Login; JSON `product` (id produk) dan `quantity`; menambah barang, atau menambah jumlahnya bila sudah ada |
 | Rheza / Cart | PATCH | `cart/items/<int:item_id>/` | Login; JSON `quantity`; mengubah jumlah satu item di keranjang sendiri |
 | Rheza / Cart | DELETE | `cart/items/<int:item_id>/` | Login; menghapus satu item dari keranjang sendiri |
-| Faris / Order | GET | `orders/` | Pesanan pembelian akun saat ini; `role=seller` untuk penjualan, `role=staff` khusus petugas |
-| Faris / Order | GET | `orders/<uuid:id>/` | Invoice milik pembeli yang login; akun lain mendapat 404 |
-| Faris / Order (dipanggil dari Cart) | POST | `orders/checkout/` | Login; JSON `item_ids`, `recipient_name`, `phone_number`, `address`, `notes`; membuat pesanan ambil di kampus (COD) dari item keranjang terpilih |
+| Faris / Order | GET | `orders/` | `role=buyer` (default), `seller`, atau `staff` khusus antrean kampus. Filter opsional `status=active` atau status pesanan |
+| Faris / Order | GET | `orders/<uuid:id>/` | Detail, riwayat status dan aksi menurut `role`. Pembeli dan penjual hanya dapat mengakses pesanan yang melibatkan mereka |
+| Faris / Order | GET | `orders/seller-dashboard/` | Jumlah listing aktif, pesanan berjalan, pesanan selesai dan pendapatan penjual yang login |
+| Faris / Order | POST | `orders/checkout/preview/` | Subtotal item terpilih. Untuk kurir, memuat pilihan layanan dan tarif terverifikasi |
+| Faris / Order | POST | `orders/checkout/` | Membuat pesanan ambil di kampus atau pesanan kurir dari keranjang akun |
+| Faris / Order | POST | `orders/<uuid:id>/actions/` | Mengubah status sesuai peran, aksi, dan status terkini |
 | Alfan / Review | GET | `reviews/` | Publik; filter `product=<int:id>`; `mine=true` membutuhkan login |
 
 ## Autentikasi dan respons
@@ -47,13 +50,17 @@ POST `cart/items/`, PATCH dan DELETE `cart/items/<int:item_id>/` mengembalikan i
 
 Profil hanya berisi informasi akun peminta: `username`, `email`, `is_staff`, `full_name`, `faculty`, `student_id`, `phone_number`, `address`, `bio`. Field akun dan peran hanya dapat dibaca. PATCH menggunakan validasi form web; untuk profil yang belum lengkap, lengkapi seluruh field wajib dalam satu request.
 
-Pesanan memuat `id` (UUID), `number`, `status`, `status_display`, `delivery_method`, `delivery_method_display`, `subtotal`, `shipping_cost`, `total`, `payment_status`, `tracking_number`, `created_at`, dan `items`. Daftar publik tidak mengekspos alamat/nomor telepon pembeli. Ulasan memuat `id`, `product_id`, `product_name`, `username`, `rating`, `comment`, `edited`, `created_at`.
+Pesanan memuat `id` (UUID), `number`, `status`, `status_display`, `delivery_method`, `delivery_method_display`, `subtotal`, `shipping_cost`, `total`, `payment_status`, `tracking_number`, `created_at`, dan `items`. Kontak dan alamat penerima tersedia melalui detail sesuai izin. Tampilan penjual menggunakan item miliknya dan `seller_subtotal`. Ulasan memuat `id`, `product_id`, `product_name`, `username`, `rating`, `comment`, `edited`, `created_at`.
 
 Status: 200 berhasil; 204 logout; 400 input salah; 401 belum login/token ditolak; 403 izin/CSRF ditolak; 404 objek atau halaman tidak ditemukan; 405 method belum disediakan; 429 batas login. Error umum berbentuk `{"detail": "..."}` dan error validasi berbentuk objek pesan per field. Loading, error jaringan, error server, dan daftar kosong ditampilkan terpisah pada mobile.
 
-## Batas checkpoint
+## Checkout dan aksi pesanan
 
-Endpoint baca setiap modul dan autentikasi sudah diimplementasikan. Mutasi keranjang dan checkout ambil di kampus sudah tersedia setelah checkpoint 1. Endpoint POST/PATCH/DELETE produk, mutasi favorit, checkout kurir/transisi pesanan, serta tulis ulasan **merupakan pekerjaan lanjutan** masing-masing pemilik modul. Method tersebut belum tersedia pada endpoint baca (405), bukan diisi dummy yang mengaku berhasil. Django tetap menjadi otoritas stok, harga, pemilik objek, dan verified purchase ketika fitur tulis dikembangkan.
+1. Kirim `item_ids` dan `delivery_method` (`pickup` atau `courier`) ke `orders/checkout/preview/`. Untuk kurir, sertakan `destination_postal_code` dengan lima digit. Django mengambil subtotal dan berat barang terpilih dari keranjang akun. Respons berisi `checkout_token`, `subtotal`, `items` (nama, jumlah dan total per baris), dan `quotes`. Setiap tarif berisi `courier`, `service`, `cost`, `etd`, dan `token`. Jika tarif sedang tidak tersedia, API memberi 503 dan keranjang tetap utuh.
+2. Kirim pilihan barang, metode penerimaan, `checkout_token`, `recipient_name`, `phone_number`, `address`, dan `notes` ke `orders/checkout/`. Untuk kurir, sertakan `quote_token` dari layanan yang dipilih. Tarif berlaku 15 menit. Django memeriksa ulang stok dan harga, menyimpan biaya yang terikat pada token, lalu mengembalikan 201 dengan detail pesanan. Pengiriman ulang token checkout yang sama mengembalikan pesanan yang sudah dibuat selama token checkout masih berlaku.
+3. Buka detail dan gunakan `allowed_actions` untuk menentukan tombol yang tampil. Endpoint aksi menerima `action` dan `tracking_number` dengan parameter `role` yang sama seperti detail. `cancel` mengembalikan stok sebelum pengiriman. `ship` menandai siap ambil atau dikirim, dengan resi wajib untuk kurir. Setelah itu, pembeli memakai `complete` untuk mengonfirmasi barang diterima. Pesanan web dengan pembayaran simulasi yang masih aktif dapat menawarkan `pay`.
+
+Status daftar yang tersedia adalah `pending`, `processing`, `shipped`, `completed`, dan `cancelled`. Filter `active` mencakup tiga status pertama. Riwayat status detail berasal dari `OrderEvent`.
 
 ## Menjalankan dan memeriksa backend lokal
 

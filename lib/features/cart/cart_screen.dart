@@ -5,7 +5,7 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../shared/widgets.dart';
 import 'cart_item_form.dart';
-import 'checkout_page.dart';
+import '../order/checkout_page.dart';
 
 // Warna khusus halaman keranjang, diambil dari desain.
 const _deleteRed = Color(0xFFB3261E);

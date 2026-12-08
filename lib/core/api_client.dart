@@ -34,7 +34,9 @@ class ApiClient extends ChangeNotifier {
   final String baseUrl;
   String? _token;
   String? username;
+  bool _sessionIsStaff = false;
   bool get isLoggedIn => _token != null;
+  bool get isStaff => isLoggedIn && _sessionIsStaff;
 
   /// Jumlah barang di keranjang, ditampilkan sebagai angka di header dan navbar.
   int cartCount = 0;
@@ -108,7 +110,9 @@ class ApiClient extends ChangeNotifier {
 
   void _startSession(Map<String, dynamic> data) {
     _token = data['token'] as String;
-    username = (data['profile'] as Map<String, dynamic>)['username'] as String;
+    final profile = data['profile'] as Map<String, dynamic>;
+    username = profile['username'] as String;
+    _sessionIsStaff = profile['is_staff'] as bool? ?? false;
     notifyListeners();
   }
 
@@ -266,13 +270,64 @@ class ApiClient extends ChangeNotifier {
     return cart;
   }
 
-  /// POST orders/checkout/ : membuat pesanan dari barang keranjang terpilih.
+  Future<ApiPage<OrderData>> orders(
+    OrderRole role, {
+    required int pageNumber,
+    required String status,
+  }) => page(
+    'orders/',
+    OrderData.fromJson,
+    page: pageNumber,
+    query: {'role': role.name, if (status.isNotEmpty) 'status': status},
+  );
+
+  Future<OrderDetailData> orderDetail(String id, OrderRole role) async =>
+      OrderDetailData.fromJson(
+        await get('orders/$id/', query: {'role': role.name}),
+      );
+
+  Future<OrderDetailData> updateOrder(
+    String id,
+    OrderRole role,
+    OrderAction action, {
+    String trackingNumber = '',
+  }) async => OrderDetailData.fromJson(
+    await _request(
+      'POST',
+      'orders/$id/actions/',
+      query: {'role': role.name},
+      body: {'action': action.name, 'tracking_number': trackingNumber},
+    ),
+  );
+
+  Future<SellerDashboardData> sellerDashboard() async =>
+      SellerDashboardData.fromJson(await get('orders/seller-dashboard/'));
+
+  Future<CheckoutPreview> previewCheckout({
+    required List<int> itemIds,
+    required OrderDelivery delivery,
+    String? postalCode,
+  }) async => CheckoutPreview.fromJson(
+    await _request(
+      'POST',
+      'orders/checkout/preview/',
+      body: {
+        'item_ids': itemIds,
+        'delivery_method': delivery.name,
+        'destination_postal_code': ?postalCode,
+      },
+    ),
+  );
+
   Future<OrderData> checkout({
     required List<int> itemIds,
     required String recipientName,
     required String phoneNumber,
     required String address,
     required String notes,
+    OrderDelivery delivery = OrderDelivery.pickup,
+    String? checkoutToken,
+    String? quoteToken,
   }) async {
     final data = await _request(
       'POST',
@@ -283,6 +338,9 @@ class ApiClient extends ChangeNotifier {
         'phone_number': phoneNumber,
         'address': address,
         'notes': notes,
+        'delivery_method': delivery.name,
+        'checkout_token': ?checkoutToken,
+        'quote_token': ?quoteToken,
       },
     );
     return OrderData.fromJson(data);

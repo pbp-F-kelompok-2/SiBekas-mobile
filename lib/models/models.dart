@@ -117,29 +117,164 @@ class CartData {
   );
 }
 
+enum OrderRole {
+  buyer('Pembelian'),
+  seller('Penjualan'),
+  staff('Petugas');
+
+  const OrderRole(this.label);
+  final String label;
+}
+
+enum OrderDelivery {
+  pickup('Ambil di kampus UI'),
+  courier('Kirim dengan kurir');
+
+  const OrderDelivery(this.label);
+  final String label;
+}
+
+enum OrderAction {
+  cancel('Batalkan pesanan'),
+  ship('Tandai sudah dikirim'),
+  complete('Konfirmasi penerimaan'),
+  pay('Bayar dengan simulasi');
+
+  const OrderAction(this.label);
+  final String label;
+}
+
 class OrderData {
-  const OrderData({
-    required this.number,
-    required this.status,
-    required this.delivery,
-    required this.total,
-    required this.itemNames,
-    required this.createdAt,
-  });
-  final String number, status, delivery;
-  final int total;
-  final List<String> itemNames;
+  OrderData.fromJson(Map<String, dynamic> json)
+    : id = json['id'] as String,
+      number = json['number'] as String,
+      status = json['status_display'] as String,
+      delivery = json['delivery_method_display'] as String,
+      isCourier = json['delivery_method'] == OrderDelivery.courier.name,
+      paymentStatus =
+          (json['payment_status_display'] ?? json['payment_status']) as String,
+      trackingNumber = json['tracking_number'] as String,
+      subtotal = json['subtotal'] as int,
+      shippingCost = json['shipping_cost'] as int,
+      total = json['total'] as int,
+      sellerSubtotal = json['seller_subtotal'] as int?,
+      items = (json['items'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(OrderItemData.fromJson)
+          .toList(),
+      createdAt = DateTime.parse(json['created_at'] as String);
+
+  final String id, number, status, delivery, paymentStatus, trackingNumber;
+  final bool isCourier;
+  final int subtotal, shippingCost, total;
+  final int? sellerSubtotal;
+  final List<OrderItemData> items;
   final DateTime createdAt;
-  factory OrderData.fromJson(Map<String, dynamic> json) => OrderData(
-    number: json['number'] as String,
-    status: json['status_display'] as String,
-    delivery: json['delivery_method_display'] as String,
-    total: json['total'] as int,
-    itemNames: (json['items'] as List)
-        .map((row) => '${row['product_name']} × ${row['quantity']}')
-        .toList(),
-    createdAt: DateTime.parse(json['created_at'] as String),
+}
+
+class OrderItemData {
+  OrderItemData.fromJson(Map<String, dynamic> json)
+    : name = json['product_name'] as String,
+      seller = json['seller_name'] as String,
+      thumbnail = json['thumbnail'] as String,
+      quantity = json['quantity'] as int,
+      unitPrice = json['unit_price'] as int,
+      total = json['line_total'] as int;
+
+  final String name, seller, thumbnail;
+  final int quantity, unitPrice, total;
+}
+
+class OrderDetailData extends OrderData {
+  OrderDetailData.fromJson(super.json)
+    : recipient = json['recipient_name'] as String? ?? '',
+      phone = json['phone_number'] as String? ?? '',
+      address = json['address'] as String? ?? '',
+      destination = json['destination'] as String? ?? '',
+      notes = json['notes'] as String? ?? '',
+      shippingService = json['shipping_service'] as String? ?? '',
+      shippingEta = json['shipping_etd'] as String? ?? '',
+      paymentMethod = json['payment_method_display'] as String? ?? '',
+      actions = OrderAction.values
+          .where(
+            (action) =>
+                (json['allowed_actions'] as List? ?? []).contains(action.name),
+          )
+          .toList(),
+      events = (json['events'] as List? ?? [])
+          .cast<Map<String, dynamic>>()
+          .map(OrderEventData.fromJson)
+          .toList(),
+      super.fromJson();
+
+  final String recipient, phone, address, destination, notes;
+  final String shippingService, shippingEta, paymentMethod;
+  final List<OrderAction> actions;
+  final List<OrderEventData> events;
+}
+
+class OrderEventData {
+  OrderEventData.fromJson(Map<String, dynamic> json)
+    : status = json['status_display'] as String,
+      description = json['description'] as String,
+      createdAt = DateTime.parse(json['created_at'] as String);
+
+  final String status, description;
+  final DateTime createdAt;
+}
+
+class SellerDashboardData {
+  SellerDashboardData.fromJson(Map<String, dynamic> json)
+    : activeListings = json['active_listings'] as int,
+      activeOrders = json['active_orders'] as int,
+      completedOrders = json['completed_orders'] as int,
+      revenue = json['revenue'] as int;
+
+  final int activeListings, activeOrders, completedOrders, revenue;
+}
+
+class CheckoutPreview {
+  CheckoutPreview.fromJson(Map<String, dynamic> json)
+    : token = json['checkout_token'] as String,
+      subtotal = json['subtotal'] as int,
+      items = (json['items'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(CheckoutItem.fromJson)
+          .toList(),
+      quotes = (json['quotes'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(ShippingQuote.fromJson)
+          .toList();
+
+  final String token;
+  final int subtotal;
+  final List<CheckoutItem> items;
+  final List<ShippingQuote> quotes;
+}
+
+class CheckoutItem {
+  const CheckoutItem(this.name, this.quantity, this.total);
+
+  factory CheckoutItem.fromJson(Map<String, dynamic> json) => CheckoutItem(
+    json['name'] as String,
+    json['quantity'] as int,
+    json['line_total'] as int,
   );
+
+  final String name;
+  final int quantity, total;
+}
+
+class ShippingQuote {
+  ShippingQuote.fromJson(Map<String, dynamic> json)
+    : token = json['token'] as String,
+      courier = json['courier'] as String,
+      service = json['service'] as String,
+      eta = json['etd'] as String,
+      cost = json['cost'] as int;
+
+  final String token, courier, service, eta;
+  final int cost;
 }
 
 class ReviewData {
