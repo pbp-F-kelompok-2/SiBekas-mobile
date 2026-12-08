@@ -34,7 +34,9 @@ class ApiClient extends ChangeNotifier {
   final String baseUrl;
   String? _token;
   String? username;
+  bool _sessionIsStaff = false;
   bool get isLoggedIn => _token != null;
+  bool get isStaff => isLoggedIn && _sessionIsStaff;
 
   /// Jumlah barang di keranjang, ditampilkan sebagai angka di header dan navbar.
   int cartCount = 0;
@@ -108,7 +110,9 @@ class ApiClient extends ChangeNotifier {
 
   void _startSession(Map<String, dynamic> data) {
     _token = data['token'] as String;
-    username = (data['profile'] as Map<String, dynamic>)['username'] as String;
+    final profile = data['profile'] as Map<String, dynamic>;
+    username = profile['username'] as String;
+    _sessionIsStaff = profile['is_staff'] as bool? ?? false;
     notifyListeners();
   }
 
@@ -265,6 +269,39 @@ class ApiClient extends ChangeNotifier {
     _updateCartCount(cart);
     return cart;
   }
+
+  Future<ApiPage<OrderData>> orders(
+    OrderRole role, {
+    required int pageNumber,
+    required String status,
+  }) => page(
+    'orders/',
+    OrderData.fromJson,
+    page: pageNumber,
+    query: {'role': role.name, if (status.isNotEmpty) 'status': status},
+  );
+
+  Future<OrderDetailData> orderDetail(String id, OrderRole role) async =>
+      OrderDetailData.fromJson(
+        await get('orders/$id/', query: {'role': role.name}),
+      );
+
+  Future<OrderDetailData> updateOrder(
+    String id,
+    OrderRole role,
+    OrderAction action, {
+    String trackingNumber = '',
+  }) async => OrderDetailData.fromJson(
+    await _request(
+      'POST',
+      'orders/$id/actions/',
+      query: {'role': role.name},
+      body: {'action': action.name, 'tracking_number': trackingNumber},
+    ),
+  );
+
+  Future<SellerDashboardData> sellerDashboard() async =>
+      SellerDashboardData.fromJson(await get('orders/seller-dashboard/'));
 
   Future<CheckoutPreview> previewCheckout({
     required List<int> itemIds,
