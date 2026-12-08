@@ -117,6 +117,14 @@ class CartData {
   );
 }
 
+enum OrderDelivery {
+  pickup('Ambil di kampus UI'),
+  courier('Kirim dengan kurir');
+
+  const OrderDelivery(this.label);
+  final String label;
+}
+
 class OrderData {
   const OrderData({
     required this.number,
@@ -140,6 +148,50 @@ class OrderData {
         .toList(),
     createdAt: DateTime.parse(json['created_at'] as String),
   );
+}
+
+class CheckoutPreview {
+  CheckoutPreview.fromJson(Map<String, dynamic> json)
+    : token = json['checkout_token'] as String,
+      subtotal = json['subtotal'] as int,
+      items = (json['items'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(CheckoutItem.fromJson)
+          .toList(),
+      quotes = (json['quotes'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(ShippingQuote.fromJson)
+          .toList();
+
+  final String token;
+  final int subtotal;
+  final List<CheckoutItem> items;
+  final List<ShippingQuote> quotes;
+}
+
+class CheckoutItem {
+  const CheckoutItem(this.name, this.quantity, this.total);
+
+  factory CheckoutItem.fromJson(Map<String, dynamic> json) => CheckoutItem(
+    json['name'] as String,
+    json['quantity'] as int,
+    json['line_total'] as int,
+  );
+
+  final String name;
+  final int quantity, total;
+}
+
+class ShippingQuote {
+  ShippingQuote.fromJson(Map<String, dynamic> json)
+    : token = json['token'] as String,
+      courier = json['courier'] as String,
+      service = json['service'] as String,
+      eta = json['etd'] as String,
+      cost = json['cost'] as int;
+
+  final String token, courier, service, eta;
+  final int cost;
 }
 
 class ReviewData {

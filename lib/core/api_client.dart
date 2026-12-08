@@ -266,13 +266,31 @@ class ApiClient extends ChangeNotifier {
     return cart;
   }
 
-  /// POST orders/checkout/ : membuat pesanan dari barang keranjang terpilih.
+  Future<CheckoutPreview> previewCheckout({
+    required List<int> itemIds,
+    required OrderDelivery delivery,
+    String? postalCode,
+  }) async => CheckoutPreview.fromJson(
+    await _request(
+      'POST',
+      'orders/checkout/preview/',
+      body: {
+        'item_ids': itemIds,
+        'delivery_method': delivery.name,
+        'destination_postal_code': ?postalCode,
+      },
+    ),
+  );
+
   Future<OrderData> checkout({
     required List<int> itemIds,
     required String recipientName,
     required String phoneNumber,
     required String address,
     required String notes,
+    OrderDelivery delivery = OrderDelivery.pickup,
+    String? checkoutToken,
+    String? quoteToken,
   }) async {
     final data = await _request(
       'POST',
@@ -283,6 +301,9 @@ class ApiClient extends ChangeNotifier {
         'phone_number': phoneNumber,
         'address': address,
         'notes': notes,
+        'delivery_method': delivery.name,
+        'checkout_token': ?checkoutToken,
+        'quote_token': ?quoteToken,
       },
     );
     return OrderData.fromJson(data);

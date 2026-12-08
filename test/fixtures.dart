@@ -24,13 +24,27 @@ const profileJson = {
   'is_staff': false,
 };
 const orderJson = {
+  'id': '9db38949-36e0-42a8-a78f-9fe780c8816b',
   'number': 'SB-261116-ABCD1234',
+  'status': 'processing',
   'status_display': 'Diproses',
+  'delivery_method': 'pickup',
   'delivery_method_display': 'Ambil di kampus UI',
+  'subtotal': 45000,
+  'shipping_cost': 0,
   'total': 45000,
+  'payment_status': 'unpaid',
+  'tracking_number': '',
   'created_at': '2026-11-16T12:00:00Z',
   'items': [
-    {'product_name': 'Buku Kalkulus UI', 'quantity': 1},
+    {
+      'product_name': 'Buku Kalkulus UI',
+      'seller_name': 'penjual_ui',
+      'thumbnail': '',
+      'quantity': 1,
+      'unit_price': 45000,
+      'line_total': 45000,
+    },
   ],
 };
 
@@ -83,6 +97,15 @@ http.Response fixtureResponse(http.Request request) {
       }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       return jsonResponse(cartJson(body['quantity'] as int));
+    case '/api/v1/orders/checkout/preview/':
+      return jsonResponse({
+        'checkout_token': 'preview-token',
+        'subtotal': 90000,
+        'items': [
+          {'name': 'Buku Kalkulus UI', 'quantity': 2, 'line_total': 90000},
+        ],
+        'quotes': [],
+      });
     case '/api/v1/orders/checkout/':
       return jsonResponse(orderJson, 201);
     case '/api/v1/orders/':
