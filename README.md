@@ -16,7 +16,7 @@ Proyek Akhir Semester Pemrograman Berbasis Platform (CSGE602022), Gasal 2026/202
 - [Rancangan wireframe lima modul](docs/wireframes.svg)
 - [Pratinjau tampilan Flutter](docs/previews/README.md) (menggunakan fixture pengujian)
 - **Figma:** belum tersedia; tautan desain final akan ditambahkan setelah checkpoint 1. Wireframe awal tersedia di repositori.
-- **APK release (GitHub Releases dan Bitrise):** lihat [alur rilis Android](docs/android-release.md).
+- [Unduh APK Android terbaru](https://github.com/pbp-F-kelompok-2/SiBekas-mobile/releases/latest/download/sibekas-release.apk) · [GitHub Releases](https://github.com/pbp-F-kelompok-2/SiBekas-mobile/releases) · [Alur rilis Android](docs/android-release.md).
 
 ## Anggota dan pembagian modul
 
