@@ -184,7 +184,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
     );
 
-    commentController.dispose();
+    // Jangan langsung dispose: animasi tutup dialog masih memakai controller ini.
+    Future.delayed(
+      const Duration(milliseconds: 500),
+      commentController.dispose,
+    );
     return result;
   }
 
