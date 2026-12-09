@@ -44,6 +44,18 @@ class ApiClient extends ChangeNotifier {
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>
       _request('GET', path, query: query);
 
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Map<String, dynamic>? body,
+  }) => _request('POST', path, body: body);
+
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+  }) => _request('PATCH', path, body: body);
+
+  Future<Map<String, dynamic>> delete(String path) => _request('DELETE', path);
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
@@ -235,6 +247,45 @@ class ApiClient extends ChangeNotifier {
       : _request('PATCH', 'products/$id/', body: body);
 
   Future<void> deleteProduct(int id) => _request('DELETE', 'products/$id/');
+
+  // ----- Modul Review (Alfan) -----
+
+  /// GET reviews/eligible/ : produk yang boleh diberi ulasan.
+  Future<List<Map<String, dynamic>>> eligibleReviewProducts() async {
+    final data = await get('reviews/eligible/');
+    return List<Map<String, dynamic>>.from(
+      data['results'] ?? data['products'] ?? [],
+    );
+  }
+
+  /// POST reviews/ : membuat ulasan baru.
+  Future<void> createReview({
+    required int productId,
+    required int rating,
+    required String comment,
+  }) async {
+    await post(
+      'reviews/create/',
+      body: {'product_id': productId, 'rating': rating, 'comment': comment},
+    );
+  }
+
+  /// PATCH reviews/{id}/ : mengedit ulasan.
+  Future<void> updateReview({
+    required int reviewId,
+    required int rating,
+    required String comment,
+  }) async {
+    await patch(
+      'reviews/$reviewId/',
+      body: {'rating': rating, 'comment': comment},
+    );
+  }
+
+  /// DELETE reviews/{id}/ : menghapus ulasan.
+  Future<void> deleteReview(int reviewId) async {
+    await delete('reviews/$reviewId/');
+  }
 
   // ----- Modul Cart (Rheza) -----
 

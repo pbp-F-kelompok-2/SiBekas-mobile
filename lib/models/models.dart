@@ -286,16 +286,22 @@ class ShippingQuote {
 
 class ReviewData {
   const ReviewData({
+    required this.id,
+    required this.productId,
     required this.productName,
     required this.username,
     required this.rating,
     required this.comment,
     required this.edited,
   });
+
+  final int id, productId, rating;
   final String productName, username, comment;
-  final int rating;
   final bool edited;
+
   factory ReviewData.fromJson(Map<String, dynamic> json) => ReviewData(
+    id: json['id'] as int,
+    productId: json['product_id'] as int,
     productName: json['product_name'] as String,
     username: json['username'] as String,
     rating: json['rating'] as int,

@@ -130,11 +130,13 @@ class PagedList<T> extends StatefulWidget {
     required this.load,
     required this.itemBuilder,
     required this.emptyMessage,
+    this.emptyWidget,
     super.key,
   });
   final Future<ApiPage<T>> Function(int page) load;
   final Widget Function(T item) itemBuilder;
   final String emptyMessage;
+  final Widget? emptyWidget;
   @override
   State<PagedList<T>> createState() => _PagedListState<T>();
 }
@@ -201,7 +203,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
           ),
         ),
       if (!_loading && _error == null && _items.isEmpty)
-        MessagePanel(widget.emptyMessage),
+        widget.emptyWidget ?? MessagePanel(widget.emptyMessage),
       if (!_loading && _error == null && _hasNext && _items.isNotEmpty)
         OutlinedButton(onPressed: _fetch, child: const Text('Muat berikutnya')),
     ],
