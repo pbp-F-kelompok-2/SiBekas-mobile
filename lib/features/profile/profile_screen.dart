@@ -4,6 +4,9 @@ import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../shared/widgets.dart';
 import 'edit_profile_screen.dart';
+import '../cart/add_to_cart_button.dart';
+import '../product/favorite_button.dart';
+import '../product/my_products_section.dart';
 
 const _ink = Color(0xFF1F2A1F);
 const _muted = Color(0xFF615C51);
@@ -120,10 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _tabContent() {
     switch (_tab) {
       case 0:
-        return const MessagePanel(
-          'Etalase toko akan tersedia setelah modul Product selesai.',
-          icon: Icons.storefront_outlined,
-        );
+        return MyProductsSection(api: widget.api);
       case 2:
         return PagedList<ReviewData>(
           key: const ValueKey('my-reviews'),
@@ -148,6 +148,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
           itemBuilder: (product) => _FavoriteCard(
             product: product,
+            onTap: () => _showProduct(product),
             onRemove: () => _removeFavorite(product),
           ),
         );
@@ -187,7 +188,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onTap: widget.onOpenOrders,
                             ),
                             const SizedBox(width: 10),
-                            _StatTile('Listing', profile.totalListings),
+                            _StatTile(
+                              'Listing',
+                              profile.totalListings,
+                              onTap: () => setState(() => _tab = 0),
+                            ),
                             const SizedBox(width: 10),
                             _StatTile(
                               'Ulasan',
@@ -268,6 +273,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     ),
   );
+
+  void _showProduct(Product product) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (context) => SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(child: ProductImage(product.imageUrl, size: 180)),
+              const SizedBox(height: 20),
+              Text(
+                product.name,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                rupiah(product.price),
+                style: const TextStyle(
+                  color: forest,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '${product.category} • ${product.condition} • Stok ${product.stock}',
+              ),
+              const SizedBox(height: 8),
+              Text('Dijual oleh ${product.seller}'),
+              const SizedBox(height: 16),
+              Text(product.description),
+              const SizedBox(height: 24),
+              FavoriteButton(api: widget.api, product: product),
+              if (product.seller != widget.api.username) ...[
+                const SizedBox(height: 16),
+                AddToCartButton(api: widget.api, product: product),
+              ],
+            ],
+          ),
+        ),
+      ).whenComplete(() {
+        if (mounted) setState(() => _favVersion++);
+      });
 }
 
 /// Kartu putih dengan border forest dan bayangan tegas, seperti di website.
@@ -560,53 +613,61 @@ class _Tabs extends StatelessWidget {
 }
 
 class _FavoriteCard extends StatelessWidget {
-  const _FavoriteCard({required this.product, required this.onRemove});
+  const _FavoriteCard({
+    required this.product,
+    required this.onTap,
+    required this.onRemove,
+  });
   final Product product;
-  final VoidCallback onRemove;
+  final VoidCallback onTap, onRemove;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return _BrutalCard(
-      child: Row(
-        children: [
-          ProductImage(product.imageUrl, size: 72),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: _ink,
-                    fontWeight: FontWeight.w700,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          children: [
+            ProductImage(product.imageUrl, size: 72),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  rupiah(product.price),
-                  style: const TextStyle(
-                    color: forest,
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w800,
+                  const SizedBox(height: 4),
+                  Text(
+                    rupiah(product.price),
+                    style: const TextStyle(
+                      color: forest,
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                Text(
-                  '${product.category} · ${product.condition}',
-                  style: theme.textTheme.bodySmall?.copyWith(color: _muted),
-                ),
-              ],
+                  Text(
+                    '${product.category} · ${product.condition}',
+                    style: theme.textTheme.bodySmall?.copyWith(color: _muted),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Hapus dari favorit',
-            onPressed: onRemove,
-            icon: const Icon(Icons.favorite, color: forest),
-          ),
-        ],
+            IconButton(
+              tooltip: 'Hapus dari favorit',
+              onPressed: onRemove,
+              icon: const Icon(Icons.favorite, color: forest),
+            ),
+          ],
+        ),
       ),
     );
   }
