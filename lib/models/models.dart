@@ -56,7 +56,11 @@ class ProfileData {
     required this.bio,
     required this.address,
     required this.isStaff,
+    this.totalOrders = 0,
+    this.totalListings = 0,
+    this.totalReviews = 0,
   });
+  final int totalOrders, totalListings, totalReviews;
   final String username,
       email,
       fullName,
@@ -76,6 +80,9 @@ class ProfileData {
     bio: json['bio'] as String,
     address: json['address'] as String,
     isStaff: json['is_staff'] as bool,
+    totalOrders: json['total_orders'] as int? ?? 0,
+    totalListings: json['total_listings'] as int? ?? 0,
+    totalReviews: json['total_reviews'] as int? ?? 0,
   );
 }
 

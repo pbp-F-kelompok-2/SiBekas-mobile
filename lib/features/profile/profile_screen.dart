@@ -222,6 +222,16 @@ class _ProfileCard extends StatelessWidget {
                   : profile.bio,
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                _StatTile('Pesanan', profile.totalOrders),
+                const SizedBox(width: 8),
+                _StatTile('Listing', profile.totalListings),
+                const SizedBox(width: 8),
+                _StatTile('Ulasan', profile.totalReviews),
+              ],
+            ),
             const Divider(height: 32),
             for (final row in [
               ('NPM', orEmpty(profile.studentId)),
@@ -316,6 +326,38 @@ class _FavoriteCard extends StatelessWidget {
               onPressed: onRemove,
               icon: const Icon(Icons.favorite, color: forest),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile(this.label, this.value);
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF5EEDC),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$value',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: forest,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(label, style: theme.textTheme.bodySmall),
           ],
         ),
       ),
