@@ -22,12 +22,9 @@ class ApiPage<T> {
 /// Shared HTTP client. Login credentials and token are only kept in memory.
 /// Shared HTTP client. Token disimpan di SessionStore agar login tetap awet.
 class ApiClient extends ChangeNotifier {
-  ApiClient({
-    http.Client? client,
-    String? baseUrl,
-    SessionStore? sessionStore,
-  }) : _client = client ?? http.Client(),
-       _sessionStore = sessionStore ?? const SessionStore(),
+  ApiClient({http.Client? client, String? baseUrl, SessionStore? sessionStore})
+    : _client = client ?? http.Client(),
+      _sessionStore = sessionStore ?? const SessionStore(),
       baseUrl =
           (baseUrl ??
                   const String.fromEnvironment(
@@ -87,7 +84,7 @@ class ApiClient extends ChangeNotifier {
         _token = null;
         username = null;
         cartCount = 0;
-        unawaited(_sessionStore.clear()); 
+        unawaited(_sessionStore.clear());
         notifyListeners();
       }
       Map<String, dynamic> data;
@@ -133,7 +130,9 @@ class ApiClient extends ChangeNotifier {
     final profile = data['profile'] as Map<String, dynamic>;
     username = profile['username'] as String;
     _sessionIsStaff = profile['is_staff'] as bool? ?? false;
-    unawaited(_sessionStore.save(_token!, username, _sessionIsStaff)); // <- tambahan
+    unawaited(
+      _sessionStore.save(_token!, username, _sessionIsStaff),
+    ); // <- tambahan
     notifyListeners();
   }
 

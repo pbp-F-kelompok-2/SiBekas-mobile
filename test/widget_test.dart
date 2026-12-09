@@ -111,7 +111,7 @@ void main() {
     expect(second.isLoggedIn, isFalse);
     expect(await store.read(), isNull);
   });
-  
+
   testWidgets(
     'Login opens profile, cart and orders with server data then logout returns to onboarding',
     (tester) async {
