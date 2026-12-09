@@ -105,53 +105,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const ModuleHeader(
-        'Profil saya.',
-        'Kenalan, terhubung, dan mulai belanja dengan lebih bijak.',
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: RemoteContent<ProfileData>(
-          key: ValueKey(_version),
-          load: widget.api.profile,
-          builder: (profile) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ProfileCard(
-                profile: profile,
-                onEdit: () => _edit(profile),
-                onLogout: _logout,
-                onDelete: _deleteAccount,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Barang favorit',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              PagedList<Product>(
-                key: ValueKey('favorites-$_favVersion'),
-                load: (page) => widget.api.page(
-                  'profile/favorites/',
-                  Product.fromJson,
-                  page: page,
-                ),
-                emptyMessage:
-                    'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
-                itemBuilder: (product) => _FavoriteCard(
-                  product: product,
-                  onRemove: () => _removeFavorite(product),
-                ),
-              ),
-              const SizedBox(height: 16),
-              MyProductsSection(api: widget.api),
-            ],
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 640),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ModuleHeader(
+            'Profil saya.',
+            'Kenalan, terhubung, dan mulai belanja dengan lebih bijak.',
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: RemoteContent<ProfileData>(
+              key: ValueKey(_version),
+              load: widget.api.profile,
+              builder: (profile) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ProfileCard(
+                    profile: profile,
+                    onEdit: () => _edit(profile),
+                    onLogout: _logout,
+                    onDelete: _deleteAccount,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Barang favorit',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  PagedList<Product>(
+                    key: ValueKey('favorites-$_favVersion'),
+                    load: (page) => widget.api.page(
+                      'profile/favorites/',
+                      Product.fromJson,
+                      page: page,
+                    ),
+                    emptyMessage:
+                        'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
+                    itemBuilder: (product) => _FavoriteCard(
+                      product: product,
+                      onRemove: () => _removeFavorite(product),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  MyProductsSection(api: widget.api),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-    ],
+    ),
   );
 }
 
