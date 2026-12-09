@@ -64,7 +64,9 @@ class _LoginScreenState extends State<LoginScreen> {
     child: AuthBody(
       onBack:
           widget.onBack ??
-          (Navigator.of(context).canPop() ? () => Navigator.pop(context) : null),
+          (Navigator.of(context).canPop()
+              ? () => Navigator.pop(context)
+              : null),
       children: [
         const SizedBox(height: 24),
         const Center(child: AuthLogo()),
