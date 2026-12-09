@@ -11,6 +11,7 @@ import 'features/order/order_screen.dart';
 import 'features/review/review_screen.dart';
 import 'shared/footer.dart';
 import 'shared/widgets.dart';
+import 'features/auth/auth_flow.dart';
 
 class SiBekasApp extends StatelessWidget {
   const SiBekasApp({required this.api, super.key});
@@ -20,7 +21,7 @@ class SiBekasApp extends StatelessWidget {
     title: 'SiBekas',
     debugShowCheckedModeBanner: false,
     theme: appTheme(),
-    home: AppShell(api: api),
+    home: AuthGate(api: api),
   );
 }
 
@@ -469,5 +470,17 @@ class _AppShellState extends State<AppShell> {
         ),
       );
     },
+  );
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({required this.api, super.key});
+  final ApiClient api;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: api,
+    builder: (context, _) =>
+        api.isLoggedIn ? AppShell(api: api) : AuthFlow(api: api),
   );
 }
