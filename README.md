@@ -104,7 +104,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1/
 
 `10.0.2.2` menunjuk host dari Android emulator. Pada HP fisik gunakan IP LAN komputer, satu jaringan, dan izinkan port development server pada firewall. Untuk iOS simulator gunakan `http://127.0.0.1:8000/api/v1/` dengan konfigurasi jaringan development iOS yang sesuai. HTTP Android hanya diizinkan pada konfigurasi debug; build produksi memakai HTTPS. Tidak perlu mengubah URL di banyak screen.
 
-Akun dibuat melalui website SiBekas terlebih dahulu. Password/token tidak dimasukkan ke source atau `--dart-define`. Token belum dipersistenkan; setelah aplikasi ditutup, pengguna masuk kembali.
+Buat akun melalui website SiBekas, lalu masuk di aplikasi mobile. Aplikasi menyimpan token sesi di penyimpanan aman perangkat dan memulihkan sesi saat dibuka kembali. Saat logout berhasil, aplikasi menghapus sesi tersimpan. Jangan masukkan password atau token ke kode sumber atau `--dart-define`.
 
 ## Struktur proyek dan pemeriksaan
 
