@@ -605,8 +605,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
               _buildSectionTitle('Ulasan komunitas'),
               const SizedBox(height: 12),
               PagedList<ReviewData>(
-                load: (page) =>
-                    widget.api.page('reviews/', ReviewData.fromJson, page: page),
+                load: (page) => widget.api.page(
+                  'reviews/',
+                  ReviewData.fromJson,
+                  page: page,
+                ),
                 emptyMessage:
                     'Belum ada ulasan. Ulasan dari website akan tampil di sini.',
                 itemBuilder: (review) => _buildReviewCard(review, mine: false),
