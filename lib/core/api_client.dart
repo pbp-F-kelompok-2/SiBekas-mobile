@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/models.dart';
+import 'session_store.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, [this.statusCode]);
@@ -19,9 +20,14 @@ class ApiPage<T> {
 }
 
 /// Shared HTTP client. Login credentials and token are only kept in memory.
+/// Shared HTTP client. Token disimpan di SessionStore agar login tetap awet.
 class ApiClient extends ChangeNotifier {
-  ApiClient({http.Client? client, String? baseUrl})
-    : _client = client ?? http.Client(),
+  ApiClient({
+    http.Client? client,
+    String? baseUrl,
+    SessionStore? sessionStore,
+  }) : _client = client ?? http.Client(),
+       _sessionStore = sessionStore ?? const SessionStore(),
       baseUrl =
           (baseUrl ??
                   const String.fromEnvironment(
@@ -31,6 +37,7 @@ class ApiClient extends ChangeNotifier {
                   ))
               .replaceFirst(RegExp(r'/*$'), '/');
   final http.Client _client;
+  final SessionStore _sessionStore;
   final String baseUrl;
   String? _token;
   String? username;
@@ -80,6 +87,7 @@ class ApiClient extends ChangeNotifier {
         _token = null;
         username = null;
         cartCount = 0;
+        unawaited(_sessionStore.clear()); 
         notifyListeners();
       }
       Map<String, dynamic> data;
@@ -125,7 +133,21 @@ class ApiClient extends ChangeNotifier {
     final profile = data['profile'] as Map<String, dynamic>;
     username = profile['username'] as String;
     _sessionIsStaff = profile['is_staff'] as bool? ?? false;
+    unawaited(_sessionStore.save(_token!, username, _sessionIsStaff)); // <- tambahan
     notifyListeners();
+  }
+
+  /// Dipanggil sekali saat app dibuka: pulihkan login dari penyimpanan.
+  Future<void> restoreSession() async {
+    final saved = await _sessionStore.read();
+    if (saved == null) return;
+    _token = saved.token;
+    username = saved.username;
+    _sessionIsStaff = saved.isStaff;
+    notifyListeners();
+    // Validasi token di belakang layar. Kalau sudah dicabut server,
+    // handler 401 di _request otomatis mengeluarkan user.
+    unawaited(refreshCartCount());
   }
 
   Future<void> login(String username, String password) async {
@@ -164,6 +186,7 @@ class ApiClient extends ChangeNotifier {
     username = null;
     cartCount = 0;
     notifyListeners();
+    unawaited(_sessionStore.clear());
   }
 
   Future<ApiPage<T>> page<T>(
@@ -200,6 +223,7 @@ class ApiClient extends ChangeNotifier {
     username = null;
     cartCount = 0;
     notifyListeners();
+    unawaited(_sessionStore.clear());
   }
 
   /// GET cart/ : mengambil isi keranjang.
