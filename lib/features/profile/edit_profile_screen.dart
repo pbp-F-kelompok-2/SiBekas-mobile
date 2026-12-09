@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../models/models.dart';
 
-
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
     required this.api,

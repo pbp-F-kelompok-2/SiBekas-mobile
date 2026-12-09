@@ -127,7 +127,9 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   void _reload(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
     _loadPage(1);
   }
 
@@ -581,8 +583,14 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
             items: const [
               DropdownMenuItem(value: '', child: Text('Terbaru')),
-              DropdownMenuItem(value: 'price_asc', child: Text('Harga Terendah')),
-              DropdownMenuItem(value: 'price_desc', child: Text('Harga Tertinggi')),
+              DropdownMenuItem(
+                value: 'price_asc',
+                child: Text('Harga Terendah'),
+              ),
+              DropdownMenuItem(
+                value: 'price_desc',
+                child: Text('Harga Tertinggi'),
+              ),
             ],
             onChanged: (value) {
               _sort = value ?? '';
