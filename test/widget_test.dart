@@ -32,7 +32,9 @@ Future<void> loginThroughOnboarding(WidgetTester tester) async {
 }
 
 void main() {
+
   testWidgets('Belum login menampilkan onboarding, masuk, dan daftar', (
+
     tester,
   ) async {
     final api = ApiClient(
@@ -41,6 +43,7 @@ void main() {
     addTearDown(api.dispose);
     await tester.pumpWidget(SiBekasApp(api: api));
     await tester.pumpAndSettle();
+
     expect(find.text('Barang lama, cerita baru'), findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);
 
@@ -57,6 +60,7 @@ void main() {
     await tester.tap(find.text('Sudah punya akun? Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('Selamat datang kembali!'), findsOneWidget);
+
   });
 
   testWidgets(
@@ -72,7 +76,9 @@ void main() {
       addTearDown(api.dispose);
       await tester.pumpWidget(SiBekasApp(api: api));
       await tester.pumpAndSettle();
+
       await loginThroughOnboarding(tester);
+
       expect(api.isLoggedIn, isTrue);
       // Angka keranjang di header dan navbar diambil dari server saat login.
       expect(api.cartCount, 2);
@@ -86,13 +92,18 @@ void main() {
       await tester.tap(navItem('Pesanan'));
       await tester.pumpAndSettle();
       expect(find.text('SB-261116-ABCD1234'), findsOneWidget);
+      await tester.tap(navItem('Ulasan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ulasan & rating'), findsOneWidget);
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isFalse);
-      // Setelah keluar, aplikasi kembali ke onboarding.
+
       expect(find.text('Mulai'), findsOneWidget);
+      expect(find.byType(BottomNavigationBar), findsNothing);
+
       expect(
         requests,
         containsAll(['/api/v1/profile/', '/api/v1/cart/', '/api/v1/orders/']),
@@ -108,14 +119,17 @@ void main() {
     final queries = <String?>[];
     final api = ApiClient(
       client: MockClient((request) async {
-        queries.add(request.url.queryParameters['q']);
-        if (failing) {
-          return jsonResponse({'detail': 'Server sedang sibuk.'}, 503);
+        if (request.url.path.endsWith('/products/')) {
+          queries.add(request.url.queryParameters['q']);
+          if (failing) {
+            return jsonResponse({'detail': 'Server sedang sibuk.'}, 503);
+          }
         }
         return fixtureResponse(request);
       }),
     );
     addTearDown(api.dispose);
+
     // Katalog butuh login, jadi masuk dulu lalu pasang AppShell langsung.
     await api.login('mahasiswa_ui', 'test-password');
     failing = true;
@@ -125,6 +139,7 @@ void main() {
         home: AppShell(api: api),
       ),
     );
+
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
     failing = false;
