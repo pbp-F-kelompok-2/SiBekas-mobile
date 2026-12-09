@@ -15,7 +15,7 @@ Finder navItem(String label) {
 }
 
 void main() {
-  testWidgets('Guest can navigate all modules; private screens request login', (
+  testWidgets('Onboarding opens login before showing app navigation', (
     tester,
   ) async {
     final api = ApiClient(
@@ -24,15 +24,12 @@ void main() {
     addTearDown(api.dispose);
     await tester.pumpWidget(SiBekasApp(api: api));
     await tester.pumpAndSettle();
-    expect(find.text('Buku Kalkulus UI'), findsOneWidget);
-    for (final tab in ['Profil', 'Keranjang', 'Pesanan']) {
-      await tester.tap(navItem(tab));
-      await tester.pumpAndSettle();
-      expect(find.text('Masuk ke akun'), findsOneWidget);
-    }
-    await tester.tap(navItem('Ulasan'));
+    expect(find.text('Mulai'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+    await tester.tap(find.text('Mulai'));
     await tester.pumpAndSettle();
-    expect(find.text('Bukunya terawat dan sesuai deskripsi.'), findsOneWidget);
+    expect(find.text('Selamat datang kembali!'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -49,9 +46,7 @@ void main() {
       addTearDown(api.dispose);
       await tester.pumpWidget(SiBekasApp(api: api));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Menu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Masuk'));
+      await tester.tap(find.text('Mulai'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Username'),
@@ -61,7 +56,9 @@ void main() {
         find.widgetWithText(TextFormField, 'Kata sandi'),
         'test-password',
       );
-      await tester.tap(find.text('Masuk ke SiBekas'));
+      final submit = find.widgetWithText(FilledButton, 'Masuk');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isTrue);
       // Angka keranjang di header dan navbar diambil dari server saat login.
@@ -76,12 +73,16 @@ void main() {
       await tester.tap(navItem('Pesanan'));
       await tester.pumpAndSettle();
       expect(find.text('SB-261116-ABCD1234'), findsOneWidget);
+      await tester.tap(navItem('Ulasan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ulasan & rating'), findsOneWidget);
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isFalse);
-      expect(find.text('Masuk ke akun'), findsOneWidget);
+      expect(find.text('Mulai'), findsOneWidget);
+      expect(find.byType(BottomNavigationBar), findsNothing);
       expect(
         requests,
         containsAll(['/api/v1/profile/', '/api/v1/cart/', '/api/v1/orders/']),
@@ -97,14 +98,17 @@ void main() {
     final queries = <String?>[];
     final api = ApiClient(
       client: MockClient((request) async {
-        queries.add(request.url.queryParameters['q']);
-        if (failing) {
-          return jsonResponse({'detail': 'Server sedang sibuk.'}, 503);
+        if (request.url.path.endsWith('/products/')) {
+          queries.add(request.url.queryParameters['q']);
+          if (failing) {
+            return jsonResponse({'detail': 'Server sedang sibuk.'}, 503);
+          }
         }
         return fixtureResponse(request);
       }),
     );
     addTearDown(api.dispose);
+    await api.login('mahasiswa_ui', 'test-password');
     await tester.pumpWidget(SiBekasApp(api: api));
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
