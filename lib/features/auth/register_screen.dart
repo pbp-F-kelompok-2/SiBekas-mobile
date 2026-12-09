@@ -3,7 +3,12 @@ import '../../core/api_client.dart';
 import 'auth_widgets.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({required this.api, this.onBack, this.onLogin, super.key});
+  const RegisterScreen({
+    required this.api,
+    this.onBack,
+    this.onLogin,
+    super.key,
+  });
   final ApiClient api;
 
   /// Dipakai oleh AuthFlow. Kalau null, layar ini dibuka lewat Navigator.
@@ -67,7 +72,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     child: AuthBody(
       onBack:
           widget.onBack ??
-          (Navigator.of(context).canPop() ? () => Navigator.pop(context) : null),
+          (Navigator.of(context).canPop()
+              ? () => Navigator.pop(context)
+              : null),
       children: [
         const SizedBox(height: 8),
         const Center(child: AuthLogo(size: 60)),
@@ -154,8 +161,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     labelText: 'Konfirmasi kata sandi',
                     prefixIcon: Icon(Icons.lock_outline),
                   ),
-                  validator: (v) =>
-                      v != _password.text ? 'Konfirmasi kata sandi tidak cocok.' : null,
+                  validator: (v) => v != _password.text
+                      ? 'Konfirmasi kata sandi tidak cocok.'
+                      : null,
                 ),
                 const SizedBox(height: 20),
                 if (_error != null)

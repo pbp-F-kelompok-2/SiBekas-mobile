@@ -45,7 +45,9 @@ class AuthLogo extends StatelessWidget {
       color: lime,
       borderRadius: BorderRadius.circular(size * 0.26),
       border: Border.all(color: forest, width: 2.5),
-      boxShadow: [BoxShadow(color: forest, offset: Offset(size * 0.05, size * 0.05))],
+      boxShadow: [
+        BoxShadow(color: forest, offset: Offset(size * 0.05, size * 0.05)),
+      ],
     ),
     child: Icon(Icons.eco_outlined, size: size * 0.55, color: forest),
   );
