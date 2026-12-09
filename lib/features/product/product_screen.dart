@@ -127,7 +127,9 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   void _reload(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
     _loadPage(1);
   }
 
@@ -282,6 +284,11 @@ class _ProductScreenState extends State<ProductScreen> {
         ),
       ),
     );
+  }
+
+  void _submitSearch() {
+    _query = _search.text.trim();
+    _loadPage(1);
   }
 
   @override
@@ -489,17 +496,20 @@ class _ProductScreenState extends State<ProductScreen> {
                     ),
                   ),
                   if (widget.api.isLoggedIn)
-                    FilledButton.icon(
-                      onPressed: () => _openForm(),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: forest,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
+                    Tooltip(
+                      message: 'Jual barang',
+                      child: FilledButton.icon(
+                        onPressed: () => _openForm(),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: forest,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
                         ),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Jual'),
                       ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Jual'),
                     ),
                 ],
               ),
@@ -544,7 +554,17 @@ class _ProductScreenState extends State<ProductScreen> {
                 vertical: 14,
               ),
               prefixIcon: Icon(Icons.search, color: Colors.grey.shade500),
-              suffixIcon: clearSearchButton,
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ?clearSearchButton,
+                  IconButton(
+                    tooltip: 'Cari produk',
+                    icon: const Icon(Icons.arrow_forward, size: 18),
+                    onPressed: _submitSearch,
+                  ),
+                ],
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(30),
                 borderSide: BorderSide(color: Colors.grey.shade300),
@@ -581,8 +601,14 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
             items: const [
               DropdownMenuItem(value: '', child: Text('Terbaru')),
-              DropdownMenuItem(value: 'price_asc', child: Text('Harga Terendah')),
-              DropdownMenuItem(value: 'price_desc', child: Text('Harga Tertinggi')),
+              DropdownMenuItem(
+                value: 'price_asc',
+                child: Text('Harga Terendah'),
+              ),
+              DropdownMenuItem(
+                value: 'price_desc',
+                child: Text('Harga Tertinggi'),
+              ),
             ],
             onChanged: (value) {
               _sort = value ?? '';
@@ -693,7 +719,7 @@ class _CatalogCard extends StatelessWidget {
                       : Image.network(
                           product.imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Center(
+                          errorBuilder: (_, _, _) => const Center(
                             child: Icon(
                               Icons.inventory_2_outlined,
                               size: 40,
