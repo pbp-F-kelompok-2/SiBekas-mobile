@@ -91,6 +91,8 @@ http.Response fixtureResponse(http.Request request) {
       return jsonResponse(
         paginated([
           {
+            'id': 1,
+            'product_id': 7,
             'product_name': 'Buku Kalkulus UI',
             'username': 'pembeli_ui',
             'rating': 5,
