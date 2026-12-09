@@ -701,7 +701,7 @@ class _CatalogCard extends StatelessWidget {
                       : Image.network(
                           product.imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const Center(
+                          errorBuilder: (_, _, _) => const Center(
                             child: Icon(
                               Icons.inventory_2_outlined,
                               size: 40,
