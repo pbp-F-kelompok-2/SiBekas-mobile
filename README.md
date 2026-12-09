@@ -15,8 +15,9 @@ Proyek Akhir Semester Pemrograman Berbasis Platform (CSGE602022), Gasal 2026/202
 - [Dokumentasi endpoint](docs/api.md) dan [checklist checkpoint 1](docs/checkpoint-1.md)
 - [Rancangan wireframe lima modul](docs/wireframes.svg)
 - [Pratinjau tampilan Flutter](docs/previews/README.md) (menggunakan fixture pengujian)
-- **Figma:** belum tersedia; tautan desain final akan ditambahkan setelah checkpoint 1. Wireframe awal tersedia di repositori.
-- [Unduh APK Android terbaru](https://github.com/pbp-F-kelompok-2/SiBekas-mobile/releases/latest/download/sibekas-release.apk) · [GitHub Releases](https://github.com/pbp-F-kelompok-2/SiBekas-mobile/releases) · [Alur rilis Android](docs/android-release.md).
+- **Figma:** [www.figma.com/design/tFyed9KSgbUJieF5f0AaF5/SiBekas---Design-System?node-id=51-369&amp;t=NKjVO4URSG7NHChO-0](https://www.figma.com/design/tFyed9KSgbUJieF5f0AaF5/SiBekas---Design-System?node-id=51-369&t=NKjVO4URSG7NHChO-0)
+- **APK release (GitHub Releases dan Bitrise):** [github.com/pbp-F-kelompok-2/SiBekas-mobile/releases/download/v0.1.1/sibekas-release.apk](https://github.com/pbp-F-kelompok-2/SiBekas-mobile/releases/download/v0.1.1/sibekas-release.apk)
+- **Link Video Youtube:** [youtu.be/DC42ok8yYSI](https://youtu.be/DC42ok8yYSI)
 
 ## Anggota dan pembagian modul
 
