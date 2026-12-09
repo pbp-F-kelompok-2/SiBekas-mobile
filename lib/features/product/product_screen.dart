@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
@@ -23,6 +23,8 @@ class _ProductScreenState extends State<ProductScreen> {
   String _condition = '';
   String _sort = '';
   String _date = '';
+  String _minPrice = '';
+  String _maxPrice = '';
   List<ProductCategory> _categories = [];
 
   List<Product> _items = [];
@@ -112,7 +114,8 @@ class _ProductScreenState extends State<ProductScreen> {
       if (_condition.isNotEmpty) queryParams['condition'] = _condition;
       if (_sort.isNotEmpty) queryParams['sort'] = _sort;
       if (_date.isNotEmpty) queryParams['date'] = _date;
-
+      if (_minPrice.isNotEmpty) queryParams['min_price'] = _minPrice;
+      if (_maxPrice.isNotEmpty) queryParams['max_price'] = _maxPrice;
       final data = await widget.api.page(
         'products/',
         Product.fromJson,
@@ -137,6 +140,8 @@ class _ProductScreenState extends State<ProductScreen> {
     String tempCond = _condition;
     String tempSort = _sort;
     String tempDate = _date;
+    String tempMin = _minPrice;
+    String tempMax = _maxPrice;
 
     final catItems = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: '', child: Text('Semua Kategori')),
@@ -214,6 +219,40 @@ class _ProductScreenState extends State<ProductScreen> {
                 onChanged: (v) => setModalState(() => tempSort = v ?? ''),
               ),
               const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      initialValue: tempMin,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Harga min (Rp)',
+                      ),
+                      onChanged: (v) => tempMin = v.trim(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      initialValue: tempMax,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Harga maks (Rp)',
+                      ),
+                      onChanged: (v) => tempMax = v.trim(),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 initialValue: tempDate,
                 isExpanded: true,
@@ -234,6 +273,8 @@ class _ProductScreenState extends State<ProductScreen> {
                           _condition = '';
                           _sort = '';
                           _date = '';
+                          _minPrice = '';
+                          _maxPrice = '';
                         });
                         Navigator.pop(context);
                         _loadPage(1);
@@ -245,11 +286,24 @@ class _ProductScreenState extends State<ProductScreen> {
                   Expanded(
                     child: FilledButton(
                       onPressed: () {
+                        var low = tempMin;
+                        var high = tempMax;
+                        final lowValue = int.tryParse(low);
+                        final highValue = int.tryParse(high);
+                        if (lowValue != null &&
+                            highValue != null &&
+                            lowValue > highValue) {
+                          final swap = low;
+                          low = high;
+                          high = swap;
+                        }
                         setState(() {
                           _category = tempCat;
                           _condition = tempCond;
                           _sort = tempSort;
                           _date = tempDate;
+                          _minPrice = low;
+                          _maxPrice = high;
                         });
                         Navigator.pop(context);
                         _loadPage(1);
@@ -360,7 +414,8 @@ class _ProductScreenState extends State<ProductScreen> {
         (_category.isNotEmpty ? 1 : 0) +
         (_condition.isNotEmpty ? 1 : 0) +
         (_sort.isNotEmpty ? 1 : 0) +
-        (_date.isNotEmpty ? 1 : 0);
+        (_date.isNotEmpty ? 1 : 0) +
+        (_minPrice.isNotEmpty || _maxPrice.isNotEmpty ? 1 : 0);
 
     Widget? clearSearchButton;
     if (_query.isNotEmpty) {

@@ -114,10 +114,7 @@ void main() {
       find.byKey(const ValueKey('field-description')),
       'Dingin',
     );
-    await tester.enterText(
-      find.byKey(const ValueKey('field-price')),
-      '75000',
-    );
+    await tester.enterText(find.byKey(const ValueKey('field-price')), '75000');
     await _reveal(tester, create);
     await tester.tap(create);
     await tester.pumpAndSettle();

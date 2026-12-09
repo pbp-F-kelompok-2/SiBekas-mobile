@@ -138,7 +138,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFACC15),
                   borderRadius: BorderRadius.circular(6),
@@ -208,7 +211,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                               child: Text('---------'),
                             ),
                             for (final c in widget.categories)
-                              DropdownMenuItem(value: c.id, child: Text(c.name)),
+                              DropdownMenuItem(
+                                value: c.id,
+                                child: Text(c.name),
+                              ),
                           ],
                           onChanged: _saving ? null : (_) {},
                           onSaved: (value) => _data['category'] = value,
@@ -219,12 +225,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       'Harga (Rp)',
                       '${p?.price ?? ''}',
                       number: true,
+                      min: 1,
                     ),
                     _field(
                       'stock',
                       'Stok',
                       '${p?.stock ?? 1}',
                       number: true,
+                      min: p == null ? 1 : 0,
                     ),
                     _labeled(
                       'Kondisi barang',
