@@ -5,6 +5,25 @@ import 'package:sibekas_mobile/app.dart';
 import 'package:sibekas_mobile/core/api_client.dart';
 import 'package:sibekas_mobile/core/theme.dart';
 import 'fixtures.dart';
+import 'package:sibekas_mobile/core/session_store.dart';
+
+class MemorySessionStore extends SessionStore {
+  MemorySessionStore();
+  SavedSession? _saved;
+
+  @override
+  Future<SavedSession?> read() async => _saved;
+
+  @override
+  Future<void> save(String token, String? username, bool isStaff) async {
+    _saved = SavedSession(token, username, isStaff);
+  }
+
+  @override
+  Future<void> clear() async {
+    _saved = null;
+  }
+}
 
 /// Tombol di navbar bawah. Halaman lain bisa punya tulisan yang sama
 /// (misalnya "Keranjang"), jadi pencariannya dibatasi ke navbar saja.
@@ -41,6 +60,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final api = ApiClient(
       client: MockClient((request) async => fixtureResponse(request)),
+      sessionStore: MemorySessionStore(),
     );
     addTearDown(api.dispose);
     await tester.pumpWidget(SiBekasApp(api: api));
@@ -63,6 +83,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Sesi login dipulihkan saat aplikasi dibuka ulang', (
+    tester,
+  ) async {
+    final store = MemorySessionStore();
+    final first = ApiClient(
+      client: MockClient((request) async => fixtureResponse(request)),
+      sessionStore: store,
+    );
+    addTearDown(first.dispose);
+    await first.login('mahasiswa_ui', 'test-password');
+    expect(first.isLoggedIn, isTrue);
+
+    // Simulasi app ditutup lalu dibuka lagi: ApiClient baru, store sama.
+    final second = ApiClient(
+      client: MockClient((request) async => fixtureResponse(request)),
+      sessionStore: store,
+    );
+    addTearDown(second.dispose);
+    expect(second.isLoggedIn, isFalse);
+    await second.restoreSession();
+    expect(second.isLoggedIn, isTrue);
+    expect(second.username, isNotNull);
+
+    // Setelah logout, sesi tersimpan ikut terhapus.
+    await second.logout();
+    expect(second.isLoggedIn, isFalse);
+    expect(await store.read(), isNull);
+  });
+
   testWidgets(
     'Login opens profile, cart and orders with server data then logout returns to onboarding',
     (tester) async {
@@ -72,6 +121,7 @@ void main() {
           requests.add(request.url.path);
           return fixtureResponse(request);
         }),
+        sessionStore: MemorySessionStore(),
       );
       addTearDown(api.dispose);
       await tester.pumpWidget(SiBekasApp(api: api));
@@ -119,6 +169,7 @@ void main() {
         }
         return fixtureResponse(request);
       }),
+      sessionStore: MemorySessionStore(),
     );
     addTearDown(api.dispose);
     // Katalog butuh login, jadi masuk dulu lalu pasang AppShell langsung.
