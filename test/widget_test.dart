@@ -35,12 +35,17 @@ void main() {
   testWidgets('Belum login menampilkan onboarding, masuk, dan daftar', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final api = ApiClient(
       client: MockClient((request) async => fixtureResponse(request)),
     );
     addTearDown(api.dispose);
     await tester.pumpWidget(SiBekasApp(api: api));
     await tester.pumpAndSettle();
+
     expect(find.text('Barang lama, cerita baru'), findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);
 
@@ -92,6 +97,7 @@ void main() {
       expect(api.isLoggedIn, isFalse);
       // Setelah keluar, aplikasi kembali ke onboarding.
       expect(find.text('Mulai'), findsOneWidget);
+
       expect(
         requests,
         containsAll(['/api/v1/profile/', '/api/v1/cart/', '/api/v1/orders/']),
@@ -119,7 +125,10 @@ void main() {
     await api.login('mahasiswa_ui', 'test-password');
     failing = true;
     await tester.pumpWidget(
-      MaterialApp(theme: appTheme(), home: AppShell(api: api)),
+      MaterialApp(
+        theme: appTheme(),
+        home: AppShell(api: api),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
