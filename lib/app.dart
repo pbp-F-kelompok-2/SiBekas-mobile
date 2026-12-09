@@ -341,6 +341,7 @@ class _AppShellState extends State<AppShell> {
                 api: api,
                 onOpenOrders: () => _openTab(_orderTab),
                 onOpenReviews: () => _openTab(_reviewTab),
+                onSell: _openSellForm,
               ),
             };
       // Tinggi layar dikurangi header, navbar bawah, dan tepi sistem.

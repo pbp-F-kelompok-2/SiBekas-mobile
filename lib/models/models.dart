@@ -20,8 +20,8 @@ class Product {
     id: json['id'] as int,
     name: json['name'] as String,
     description: json['description'] as String,
-    price: json['price'] as int,
-    stock: json['stock'] as int,
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    stock: (json['stock'] as num?)?.toInt() ?? 0,
     condition: json['condition_display'] as String,
     seller: json['seller_name'] as String,
     category:

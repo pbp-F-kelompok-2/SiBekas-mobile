@@ -5,17 +5,26 @@ import '../../models/models.dart';
 import '../../shared/widgets.dart';
 import 'edit_profile_screen.dart';
 
+const _ink = Color(0xFF1F2A1F);
+const _muted = Color(0xFF615C51);
+const _cream = Color(0xFFF6EEDC);
+const _danger = Color(0xFFD32F2F);
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.api,
     this.onOpenOrders,
     this.onOpenReviews,
+    this.onSell,
     super.key,
   });
   final ApiClient api;
 
   /// Dipanggil saat angka Pesanan/Ulasan diketuk. Null = tidak bisa diklik.
   final VoidCallback? onOpenOrders, onOpenReviews;
+
+  /// Membuka form jual barang (dipasang oleh AppShell).
+  final VoidCallback? onSell;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -93,9 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: _danger),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Hapus akun'),
           ),
@@ -153,78 +160,136 @@ class _ProfileScreenState extends State<ProfileScreen> {
       constraints: const BoxConstraints(maxWidth: 640),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: RemoteContent<ProfileData>(
-          key: ValueKey(_version),
-          load: widget.api.profile,
-          builder: (profile) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ProfileHeader(profile: profile),
-              const SizedBox(height: 16),
-              Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 16),
+            const _PageTitle(),
+            const SizedBox(height: 16),
+            RemoteContent<ProfileData>(
+              key: ValueKey(_version),
+              load: widget.api.profile,
+              builder: (profile) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _StatTile(
-                    'Pesanan',
-                    profile.totalOrders,
-                    onTap: widget.onOpenOrders,
-                  ),
-                  const SizedBox(width: 8),
-                  _StatTile('Listing', profile.totalListings), // belum ada toko
-                  const SizedBox(width: 8),
-                  _StatTile(
-                    'Ulasan',
-                    profile.totalReviews,
-                    onTap: widget.onOpenReviews,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _ContactCard(profile: profile),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      onPressed: () => _edit(profile),
-                      icon: const Icon(Icons.settings_outlined),
-                      label: const Text('Ubah profil'),
+                  _BrutalCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ProfileHeader(profile: profile),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            _StatTile(
+                              'Pesanan',
+                              profile.totalOrders,
+                              onTap: widget.onOpenOrders,
+                            ),
+                            const SizedBox(width: 10),
+                            _StatTile('Listing', profile.totalListings),
+                            const SizedBox(width: 10),
+                            _StatTile(
+                              'Ulasan',
+                              profile.totalReviews,
+                              onTap: widget.onOpenReviews,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        _InfoRow('Email', profile.email),
+                        _InfoRow('Telepon', profile.phone),
+                        _InfoRow('Alamat', profile.address),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _PillButton(
+                                label: 'Ubah profil',
+                                icon: Icons.edit_outlined,
+                                onPressed: () => _edit(profile),
+                              ),
+                            ),
+                            if (widget.onSell != null) ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _PillButton(
+                                  label: 'Tambah produk',
+                                  icon: Icons.add,
+                                  variant: _PillVariant.primary,
+                                  onPressed: widget.onSell,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _PillButton(
+                                label: 'Keluar',
+                                icon: Icons.logout,
+                                onPressed: _logout,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _PillButton(
+                                label: 'Hapus akun',
+                                icon: Icons.delete_outline,
+                                variant: _PillVariant.danger,
+                                onPressed: _deleteAccount,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _logout,
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Keluar'),
-                    ),
+                  const SizedBox(height: 24),
+                  _Tabs(
+                    labels: [
+                      'Toko (${profile.totalListings})',
+                      'Favorit',
+                      'Ulasan (${profile.totalReviews})',
+                    ],
+                    selected: _tab,
+                    onSelect: (i) => setState(() => _tab = i),
                   ),
+                  const SizedBox(height: 12),
+                  _tabContent(),
+                  const SizedBox(height: 16),
                 ],
               ),
-              const SizedBox(height: 20),
-              _Tabs(
-                labels: [
-                  'Toko (${profile.totalListings})',
-                  'Favorit',
-                  'Ulasan (${profile.totalReviews})',
-                ],
-                selected: _tab,
-                onSelect: (i) => setState(() => _tab = i),
-              ),
-              _tabContent(),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: _deleteAccount,
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                child: const Text('Hapus akun'),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
+  );
+}
+
+/// Kartu putih dengan border forest dan bayangan tegas, seperti di website.
+class _BrutalCard extends StatelessWidget {
+  const _BrutalCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(12),
+  });
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(right: 5, bottom: 5),
+    padding: padding,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: forest, width: 1.5),
+      boxShadow: const [BoxShadow(color: forest, offset: Offset(5, 5))],
+    ),
+    child: child,
   );
 }
 
@@ -244,41 +309,56 @@ class _ProfileHeader extends StatelessWidget {
           ].join(' · ');
     return Column(
       children: [
-        const SizedBox(height: 8),
         Container(
-          width: 112,
-          height: 112,
+          width: 104,
+          height: 104,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: kiwi.withValues(alpha: 0.45),
-            shape: BoxShape.circle,
+            color: lime,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: forest, width: 2),
+            boxShadow: const [BoxShadow(color: forest, offset: Offset(3, 3))],
           ),
           child: Text(
             name.characters.first.toUpperCase(),
-            style: theme.textTheme.displaySmall?.copyWith(
+            style: const TextStyle(
               color: forest,
+              fontFamily: 'Poppins',
+              fontSize: 48,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         Text(
           name,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
+          style: const TextStyle(
             color: forest,
+            fontFamily: 'Poppins',
+            fontSize: 26,
             fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
           ),
         ),
-        Text('@${profile.username}', textAlign: TextAlign.center),
-        const SizedBox(height: 4),
-        Text(subtitle, textAlign: TextAlign.center),
-        const SizedBox(height: 12),
+        Text(
+          '@${profile.username}',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+        ),
+        const SizedBox(height: 14),
         Text(
           profile.bio.isEmpty
               ? 'Belum ada deskripsi tentang saya.'
               : profile.bio,
           textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: _ink),
         ),
       ],
     );
@@ -292,72 +372,137 @@ class _StatTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Material(
-        color: const Color(0xFFF5EEDC),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              children: [
-                Text(
-                  '$value',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: forest,
-                    fontWeight: FontWeight.w800,
-                    decoration: onTap == null ? null : TextDecoration.underline,
-                  ),
+  Widget build(BuildContext context) => Expanded(
+    child: Material(
+      color: _cream,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            children: [
+              Text(
+                '$value',
+                style: TextStyle(
+                  color: forest,
+                  fontFamily: 'Poppins',
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  decoration: onTap == null ? null : TextDecoration.underline,
+                  decorationColor: forest,
+                  decorationThickness: 2,
                 ),
-                Text(label, style: theme.textTheme.bodySmall),
-              ],
-            ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: _muted),
+              ),
+            ],
           ),
         ),
+      ),
+    ),
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow(this.label, this.value);
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(color: _muted),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value.isEmpty ? 'Belum diisi' : value,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: _ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ContactCard extends StatelessWidget {
-  const _ContactCard({required this.profile});
-  final ProfileData profile;
+enum _PillVariant { primary, outline, danger }
+
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.variant = _PillVariant.outline,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final _PillVariant variant;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    String orEmpty(String v) => v.isEmpty ? 'Belum diisi' : v;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final row in [
-              ('Email', profile.email),
-              ('Telepon', orEmpty(profile.phone)),
-              ('Alamat', orEmpty(profile.address)),
-            ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(row.$1, style: theme.textTheme.bodySmall),
-                    Text(
-                      row.$2,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+    final (bg, fg, border) = switch (variant) {
+      _PillVariant.primary => (forest, Colors.white, forest),
+      _PillVariant.outline => (Colors.white, forest, forest),
+      _PillVariant.danger => (Colors.white, _danger, _danger),
+    };
+    final shadowed = variant != _PillVariant.danger;
+    return Padding(
+      padding: const EdgeInsets.only(right: 3, bottom: 7, top: 4),
+      child: Container(
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border, width: 1.2),
+          boxShadow: shadowed
+              ? const [BoxShadow(color: forest, offset: Offset(2, 3))]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: fg),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
@@ -377,7 +522,7 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xFFE5DFCF))),
+      border: Border(bottom: BorderSide(color: Color(0xFFE5DFCF), width: 1.5)),
     ),
     child: Row(
       children: [
@@ -392,16 +537,17 @@ class _Tabs extends StatelessWidget {
                   border: Border(
                     bottom: BorderSide(
                       color: i == selected ? forest : Colors.transparent,
-                      width: 2,
+                      width: 3,
                     ),
                   ),
                 ),
                 child: Text(
                   labels[i],
                   style: TextStyle(
-                    color: i == selected ? forest : const Color(0xFF615C51),
+                    color: i == selected ? forest : _muted,
+                    fontSize: 13.5,
                     fontWeight: i == selected
-                        ? FontWeight.w700
+                        ? FontWeight.w800
                         : FontWeight.w500,
                   ),
                 ),
@@ -421,45 +567,46 @@ class _FavoriteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            ProductImage(product.imageUrl, size: 72),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
+    return _BrutalCard(
+      child: Row(
+        children: [
+          ProductImage(product.imageUrl, size: 72),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    rupiah(product.price),
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: forest,
-                      fontWeight: FontWeight.w700,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  rupiah(product.price),
+                  style: const TextStyle(
+                    color: forest,
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w800,
                   ),
-                  Text(
-                    '${product.category} · ${product.condition}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  '${product.category} · ${product.condition}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: _muted),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: 'Hapus dari favorit',
-              onPressed: onRemove,
-              icon: const Icon(Icons.favorite, color: forest),
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: 'Hapus dari favorit',
+            onPressed: onRemove,
+            icon: const Icon(Icons.favorite, color: forest),
+          ),
+        ],
       ),
     );
   }
@@ -470,15 +617,70 @@ class _ReviewCard extends StatelessWidget {
   final ReviewData review;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      title: Text(review.productName),
-      subtitle: Text(
-        '${'★' * review.rating}${'☆' * (5 - review.rating)}'
-        '${review.comment.isEmpty ? '' : '\n${review.comment}'}'
-        '${review.edited ? '\n(diedit)' : ''}',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _BrutalCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            review.productName,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: _ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${'★' * review.rating}${'☆' * (5 - review.rating)}'
+            '${review.edited ? '  (diedit)' : ''}',
+            style: const TextStyle(color: Color(0xFFE59A00)),
+          ),
+          if (review.comment.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(review.comment, style: theme.textTheme.bodyMedium),
+          ],
+        ],
       ),
-      isThreeLine: review.comment.isNotEmpty,
-    ),
+    );
+  }
+}
+
+class _PageTitle extends StatelessWidget {
+  const _PageTitle();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFCB2E),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Text(
+          'AKUN',
+          style: TextStyle(
+            color: _ink,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
+      const Text(
+        'Profil saya',
+        style: TextStyle(
+          color: forest,
+          fontFamily: 'Poppins',
+          fontSize: 34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1,
+        ),
+      ),
+    ],
   );
 }
