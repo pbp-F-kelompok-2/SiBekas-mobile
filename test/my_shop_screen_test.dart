@@ -15,6 +15,14 @@ Finder _nav(String label) => find.descendant(
   matching: find.text(label),
 );
 
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  // ListView memperkirakan panjang konten; ulangi sampai posisinya stabil.
+  for (var i = 0; i < 3; i++) {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   testWidgets('Toko menampilkan listing milik akun dan mengelola produk', (
     tester,
@@ -98,19 +106,20 @@ void main() {
 
     await tester.tap(find.text('Tambah produk'));
     await tester.pumpAndSettle();
-    final name = find.widgetWithText(TextFormField, 'Nama produk');
-    final submit = find.text('Simpan');
+    final name = find.byKey(const ValueKey('field-name'));
+    final create = find.text('Tambahkan produk');
+    final save = find.text('Simpan perubahan');
     await tester.enterText(name, 'Kipas');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Deskripsi'),
+      find.byKey(const ValueKey('field-description')),
       'Dingin',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Harga (Rp)'),
+      find.byKey(const ValueKey('field-price')),
       '75000',
     );
-    await tester.ensureVisible(submit);
-    await tester.tap(submit);
+    await _reveal(tester, create);
+    await tester.tap(create);
     await tester.pumpAndSettle();
     expect(mutations, ['POST']);
     expect(find.text('Kipas'), findsOneWidget);
@@ -124,11 +133,11 @@ void main() {
     await tester.tap(edit);
     await tester.pumpAndSettle();
     await tester.enterText(name, 'Kipas meja');
-    final stock = find.widgetWithText(TextFormField, 'Stok');
-    await tester.ensureVisible(stock);
+    final stock = find.byKey(const ValueKey('field-stock'));
+    await _reveal(tester, stock);
     await tester.enterText(stock, '0');
-    await tester.ensureVisible(submit);
-    await tester.tap(submit);
+    await _reveal(tester, save);
+    await tester.tap(save);
     await tester.pumpAndSettle();
     expect(mutations, ['POST', 'PATCH']);
     expect(find.text('Kipas meja'), findsOneWidget);

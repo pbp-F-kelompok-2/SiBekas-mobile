@@ -18,10 +18,12 @@ class Product {
     required this.imageUrl,
     this.conditionCode = '',
     this.categoryId,
+    this.brand = '',
+    this.weightGrams = 500,
     this.sellerId,
   });
-  final int id, price, stock;
-  final String conditionCode;
+  final int id, price, stock, weightGrams;
+  final String conditionCode, brand;
   final int? categoryId, sellerId;
   final String name, description, condition, seller, category, imageUrl;
 
@@ -42,6 +44,8 @@ class Product {
     imageUrl: json['image_url'] as String? ?? '',
     conditionCode: json['condition'] as String? ?? '',
     categoryId: (json['category'] as Map<String, dynamic>?)?['id'] as int?,
+    brand: json['brand'] as String? ?? '',
+    weightGrams: json['weight_grams'] as int? ?? 500,
   );
 }
 

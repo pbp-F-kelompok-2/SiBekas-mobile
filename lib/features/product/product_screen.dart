@@ -22,6 +22,7 @@ class _ProductScreenState extends State<ProductScreen> {
   String _category = '';
   String _condition = '';
   String _sort = '';
+  String _date = '';
   List<ProductCategory> _categories = [];
 
   List<Product> _items = [];
@@ -68,6 +69,7 @@ class _ProductScreenState extends State<ProductScreen> {
 
   Future<void> _toggleFavorite(Product product) async {
     if (!widget.api.isLoggedIn) {
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Silakan masuk untuk menambah favorit.')),
       );
@@ -88,6 +90,7 @@ class _ProductScreenState extends State<ProductScreen> {
       }
     } catch (error) {
       if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(error.toString())));
@@ -108,6 +111,7 @@ class _ProductScreenState extends State<ProductScreen> {
       if (_category.isNotEmpty) queryParams['category'] = _category;
       if (_condition.isNotEmpty) queryParams['condition'] = _condition;
       if (_sort.isNotEmpty) queryParams['sort'] = _sort;
+      if (_date.isNotEmpty) queryParams['date'] = _date;
 
       final data = await widget.api.page(
         'products/',
@@ -131,6 +135,8 @@ class _ProductScreenState extends State<ProductScreen> {
   void _openFilterSheet() {
     String tempCat = _category;
     String tempCond = _condition;
+    String tempSort = _sort;
+    String tempDate = _date;
 
     final catItems = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: '', child: Text('Semua Kategori')),
@@ -144,13 +150,33 @@ class _ProductScreenState extends State<ProductScreen> {
         DropdownMenuItem(value: entry.key, child: Text(entry.value)),
     ];
 
+    const priceItems = <DropdownMenuItem<String>>[
+      DropdownMenuItem(value: '', child: Text('Semua')),
+      DropdownMenuItem(value: 'price_asc', child: Text('Harga Terendah')),
+      DropdownMenuItem(value: 'price_desc', child: Text('Harga Tertinggi')),
+    ];
+
+    const dateItems = <DropdownMenuItem<String>>[
+      DropdownMenuItem(value: '', child: Text('Semua')),
+      DropdownMenuItem(value: 'newest', child: Text('Terbaru')),
+      DropdownMenuItem(value: 'oldest', child: Text('Terlama')),
+    ];
+
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        builder: (context, setModalState) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            24 +
+                MediaQuery.of(context).viewInsets.bottom +
+                MediaQuery.of(context).viewPadding.bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,6 +205,24 @@ class _ProductScreenState extends State<ProductScreen> {
                 items: condItems,
                 onChanged: (v) => setModalState(() => tempCond = v ?? ''),
               ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                initialValue: tempSort,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Harga'),
+                items: priceItems,
+                onChanged: (v) => setModalState(() => tempSort = v ?? ''),
+              ),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<String>(
+                initialValue: tempDate,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Tanggal penambahan',
+                ),
+                items: dateItems,
+                onChanged: (v) => setModalState(() => tempDate = v ?? ''),
+              ),
               const SizedBox(height: 24),
               Row(
                 children: [
@@ -188,6 +232,8 @@ class _ProductScreenState extends State<ProductScreen> {
                         setState(() {
                           _category = '';
                           _condition = '';
+                          _sort = '';
+                          _date = '';
                         });
                         Navigator.pop(context);
                         _loadPage(1);
@@ -202,6 +248,8 @@ class _ProductScreenState extends State<ProductScreen> {
                         setState(() {
                           _category = tempCat;
                           _condition = tempCond;
+                          _sort = tempSort;
+                          _date = tempDate;
                         });
                         Navigator.pop(context);
                         _loadPage(1);
@@ -258,7 +306,12 @@ class _ProductScreenState extends State<ProductScreen> {
     showDragHandle: true,
     useSafeArea: true,
     builder: (context) => SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        24 + MediaQuery.of(context).viewPadding.bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -304,7 +357,10 @@ class _ProductScreenState extends State<ProductScreen> {
   @override
   Widget build(BuildContext context) {
     final activeFilters =
-        (_category.isNotEmpty ? 1 : 0) + (_condition.isNotEmpty ? 1 : 0);
+        (_category.isNotEmpty ? 1 : 0) +
+        (_condition.isNotEmpty ? 1 : 0) +
+        (_sort.isNotEmpty ? 1 : 0) +
+        (_date.isNotEmpty ? 1 : 0);
 
     Widget? clearSearchButton;
     if (_query.isNotEmpty) {
@@ -531,46 +587,6 @@ class _ProductScreenState extends State<ProductScreen> {
                 borderSide: const BorderSide(color: forest, width: 1.5),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: DropdownButtonFormField<String>(
-            initialValue: _sort,
-            isExpanded: true,
-            icon: const Icon(Icons.keyboard_arrow_down),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 12,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(30),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(30),
-                borderSide: const BorderSide(color: forest, width: 1.5),
-              ),
-            ),
-            items: const [
-              DropdownMenuItem(value: '', child: Text('Terbaru')),
-              DropdownMenuItem(
-                value: 'price_asc',
-                child: Text('Harga Terendah'),
-              ),
-              DropdownMenuItem(
-                value: 'price_desc',
-                child: Text('Harga Tertinggi'),
-              ),
-            ],
-            onChanged: (value) {
-              _sort = value ?? '';
-              _loadPage(1);
-            },
           ),
         ),
         const SizedBox(height: 10),

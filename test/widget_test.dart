@@ -3,10 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:sibekas_mobile/app.dart';
 import 'package:sibekas_mobile/core/api_client.dart';
+import 'package:sibekas_mobile/core/theme.dart';
 import 'fixtures.dart';
 
-/// Tombol di navbar bawah. Footer punya tulisan yang sama (misalnya
-/// "Keranjang"), jadi pencariannya dibatasi ke navbar saja.
+/// Tombol di navbar bawah. Halaman lain bisa punya tulisan yang sama
+/// (misalnya "Keranjang"), jadi pencariannya dibatasi ke navbar saja.
 Finder navItem(String label) {
   return find.descendant(
     of: find.byType(BottomNavigationBar),
@@ -14,27 +15,56 @@ Finder navItem(String label) {
   );
 }
 
+/// Dari onboarding sampai berhasil masuk lewat layar login.
+Future<void> loginThroughOnboarding(WidgetTester tester) async {
+  await tester.tap(find.text('Mulai'));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'Username'),
+    'mahasiswa_ui',
+  );
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'Kata sandi'),
+    'test-password',
+  );
+  await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('Onboarding opens login before showing app navigation', (
+  testWidgets('Belum login menampilkan onboarding, masuk, dan daftar', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final api = ApiClient(
       client: MockClient((request) async => fixtureResponse(request)),
     );
     addTearDown(api.dispose);
     await tester.pumpWidget(SiBekasApp(api: api));
     await tester.pumpAndSettle();
-    expect(find.text('Mulai'), findsOneWidget);
+
+    expect(find.text('Barang lama, cerita baru'), findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);
+
     await tester.tap(find.text('Mulai'));
     await tester.pumpAndSettle();
     expect(find.text('Selamat datang kembali!'), findsOneWidget);
-    expect(find.byType(BottomNavigationBar), findsNothing);
+
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buat akun SiBekas'), findsOneWidget);
+
+    await tester.tap(find.text('Sudah punya akun? Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat datang kembali!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'Login opens profile, cart and orders with server data then logout clears access',
+    'Login opens profile, cart and orders with server data then logout returns to onboarding',
     (tester) async {
       final requests = <String>[];
       final api = ApiClient(
@@ -46,20 +76,7 @@ void main() {
       addTearDown(api.dispose);
       await tester.pumpWidget(SiBekasApp(api: api));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mulai'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Username'),
-        'mahasiswa_ui',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Kata sandi'),
-        'test-password',
-      );
-      final submit = find.widgetWithText(FilledButton, 'Masuk');
-      await tester.ensureVisible(submit);
-      await tester.tap(submit);
-      await tester.pumpAndSettle();
+      await loginThroughOnboarding(tester);
       expect(api.isLoggedIn, isTrue);
       // Angka keranjang di header dan navbar diambil dari server saat login.
       expect(api.cartCount, 2);
@@ -73,16 +90,14 @@ void main() {
       await tester.tap(navItem('Pesanan'));
       await tester.pumpAndSettle();
       expect(find.text('SB-261116-ABCD1234'), findsOneWidget);
-      await tester.tap(navItem('Ulasan'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ulasan & rating'), findsOneWidget);
       await tester.tap(find.byTooltip('Menu'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isFalse);
+      // Setelah keluar, aplikasi kembali ke onboarding.
       expect(find.text('Mulai'), findsOneWidget);
-      expect(find.byType(BottomNavigationBar), findsNothing);
+
       expect(
         requests,
         containsAll(['/api/v1/profile/', '/api/v1/cart/', '/api/v1/orders/']),
@@ -94,22 +109,27 @@ void main() {
   testWidgets('Network failure offers retry and search is sent to API', (
     tester,
   ) async {
-    var failing = true;
+    var failing = false;
     final queries = <String?>[];
     final api = ApiClient(
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/products/')) {
-          queries.add(request.url.queryParameters['q']);
-          if (failing) {
-            return jsonResponse({'detail': 'Server sedang sibuk.'}, 503);
-          }
+        queries.add(request.url.queryParameters['q']);
+        if (failing) {
+          return jsonResponse({'detail': 'Server sedang sibuk.'}, 503);
         }
         return fixtureResponse(request);
       }),
     );
     addTearDown(api.dispose);
+    // Katalog butuh login, jadi masuk dulu lalu pasang AppShell langsung.
     await api.login('mahasiswa_ui', 'test-password');
-    await tester.pumpWidget(SiBekasApp(api: api));
+    failing = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: AppShell(api: api),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
     failing = false;

@@ -10,7 +10,6 @@ import 'features/cart/cart_login_prompt.dart';
 import 'features/cart/cart_screen.dart';
 import 'features/order/order_screen.dart';
 import 'features/review/review_screen.dart';
-import 'shared/footer.dart';
 import 'shared/widgets.dart';
 
 class SiBekasApp extends StatelessWidget {
@@ -298,14 +297,6 @@ class _AppShellState extends State<AppShell> {
                 onOpenShop: _openShop,
               ),
             };
-      // Tinggi layar dikurangi header, navbar bawah, dan tepi sistem.
-      final media = MediaQuery.of(context);
-      final pageHeight =
-          media.size.height -
-          media.padding.top -
-          media.padding.bottom -
-          kToolbarHeight -
-          kBottomNavigationBarHeight;
       return Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
@@ -341,34 +332,16 @@ class _AppShellState extends State<AppShell> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Isi halaman dibuat minimal setinggi layar, supaya di
-                    // halaman yang isinya pendek footer tidak ikut naik.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: pageHeight),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (needsLogin && _selected != _cartTab)
-                            ModuleHeader(
-                              _titles[_selected],
-                              'Satu akun untuk aplikasi mobile dan website SiBekas.',
-                            ),
-                          KeyedSubtree(
-                            key: ValueKey('screen-$_selected-${api.username}'),
-                            child: screen,
-                          ),
-                          const SizedBox(height: 24),
-                        ],
+                    if (needsLogin && _selected != _cartTab)
+                      ModuleHeader(
+                        _titles[_selected],
+                        'Satu akun untuk aplikasi mobile dan website SiBekas.',
                       ),
+                    KeyedSubtree(
+                      key: ValueKey('screen-$_selected-${api.username}'),
+                      child: screen,
                     ),
-                    SiBekasFooter(
-                      onOpenCatalog: () => _openTab(_catalogTab),
-                      onOpenCart: () => _openTab(_cartTab),
-                      onOpenProfile: () => _openTab(_profileTab),
-                      onOpenOrders: () => _openTab(_orderTab),
-                      onOpenReviews: () => _openTab(_reviewTab),
-                      onOpenShop: _openShop,
-                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
