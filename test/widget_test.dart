@@ -6,8 +6,8 @@ import 'package:sibekas_mobile/core/api_client.dart';
 import 'package:sibekas_mobile/core/theme.dart';
 import 'fixtures.dart';
 
-/// Tombol di navbar bawah. Footer punya tulisan yang sama (misalnya
-/// "Keranjang"), jadi pencariannya dibatasi ke navbar saja.
+/// Tombol di navbar bawah. Halaman lain bisa punya tulisan yang sama
+/// (misalnya "Keranjang"), jadi pencariannya dibatasi ke navbar saja.
 Finder navItem(String label) {
   return find.descendant(
     of: find.byType(BottomNavigationBar),
