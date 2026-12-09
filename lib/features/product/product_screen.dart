@@ -286,6 +286,11 @@ class _ProductScreenState extends State<ProductScreen> {
     );
   }
 
+  void _submitSearch() {
+    _query = _search.text.trim();
+    _loadPage(1);
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -491,17 +496,20 @@ class _ProductScreenState extends State<ProductScreen> {
                     ),
                   ),
                   if (widget.api.isLoggedIn)
-                    FilledButton.icon(
-                      onPressed: () => _openForm(),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: forest,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
+                    Tooltip(
+                      message: 'Jual barang',
+                      child: FilledButton.icon(
+                        onPressed: () => _openForm(),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: forest,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
                         ),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Jual'),
                       ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Jual'),
                     ),
                 ],
               ),
@@ -546,7 +554,17 @@ class _ProductScreenState extends State<ProductScreen> {
                 vertical: 14,
               ),
               prefixIcon: Icon(Icons.search, color: Colors.grey.shade500),
-              suffixIcon: clearSearchButton,
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ?clearSearchButton,
+                  IconButton(
+                    tooltip: 'Cari produk',
+                    icon: const Icon(Icons.arrow_forward, size: 18),
+                    onPressed: _submitSearch,
+                  ),
+                ],
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(30),
                 borderSide: BorderSide(color: Colors.grey.shade300),
