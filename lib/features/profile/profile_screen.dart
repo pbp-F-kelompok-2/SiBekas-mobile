@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sibekas_mobile/features/product/my_products_section.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
@@ -7,17 +6,48 @@ import '../../shared/widgets.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({required this.api, super.key});
+  const ProfileScreen({
+    required this.api,
+    this.onOpenOrders,
+    this.onOpenReviews,
+    super.key,
+  });
   final ApiClient api;
+
+  /// Dipanggil saat angka Pesanan/Ulasan diketuk. Null = tidak bisa diklik.
+  final VoidCallback? onOpenOrders, onOpenReviews;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Diubah setiap kali profil perlu dimuat ulang.
   int _version = 0;
-  // Diubah setiap kali daftar favorit perlu dimuat ulang.
   int _favVersion = 0;
+  int _tab = 1; // 0 Toko, 1 Favorit, 2 Ulasan saya
+
+  Future<void> _logout() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.api.logout();
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  Future<void> _edit(ProfileData profile) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final updated = await Navigator.push<ProfileData>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(api: widget.api, profile: profile),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() => _version++);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Profil berhasil diperbarui!')),
+    );
+  }
 
   Future<void> _removeFavorite(Product product) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -45,15 +75,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _logout() async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await widget.api.logout();
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
-    }
   }
 
   Future<void> _deleteAccount() async {
@@ -89,163 +110,240 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _edit(ProfileData profile) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final updated = await Navigator.push<ProfileData>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => EditProfileScreen(api: widget.api, profile: profile),
-      ),
-    );
-    if (updated == null || !mounted) return;
-    setState(() => _version++);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Profil berhasil diperbarui!')),
-    );
+  Widget _tabContent() {
+    switch (_tab) {
+      case 0:
+        return const MessagePanel(
+          'Etalase toko akan tersedia setelah modul Product selesai.',
+          icon: Icons.storefront_outlined,
+        );
+      case 2:
+        return PagedList<ReviewData>(
+          key: const ValueKey('my-reviews'),
+          load: (page) => widget.api.page(
+            'reviews/',
+            ReviewData.fromJson,
+            page: page,
+            query: const {'mine': 'true'},
+          ),
+          emptyMessage: 'Kamu belum menulis ulasan.',
+          itemBuilder: (review) => _ReviewCard(review: review),
+        );
+      default:
+        return PagedList<Product>(
+          key: ValueKey('favorites-$_favVersion'),
+          load: (page) => widget.api.page(
+            'profile/favorites/',
+            Product.fromJson,
+            page: page,
+          ),
+          emptyMessage:
+              'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
+          itemBuilder: (product) => _FavoriteCard(
+            product: product,
+            onRemove: () => _removeFavorite(product),
+          ),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) => Center(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 640),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const ModuleHeader(
-            'Profil saya.',
-            'Kenalan, terhubung, dan mulai belanja dengan lebih bijak.',
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: RemoteContent<ProfileData>(
-              key: ValueKey(_version),
-              load: widget.api.profile,
-              builder: (profile) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: RemoteContent<ProfileData>(
+          key: ValueKey(_version),
+          load: widget.api.profile,
+          builder: (profile) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _ProfileHeader(profile: profile),
+              const SizedBox(height: 16),
+              Row(
                 children: [
-                  _ProfileCard(
-                    profile: profile,
-                    onEdit: () => _edit(profile),
-                    onLogout: _logout,
-                    onDelete: _deleteAccount,
+                  _StatTile(
+                    'Pesanan',
+                    profile.totalOrders,
+                    onTap: widget.onOpenOrders,
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Barang favorit',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  const SizedBox(width: 8),
+                  _StatTile('Listing', profile.totalListings), // belum ada toko
+                  const SizedBox(width: 8),
+                  _StatTile(
+                    'Ulasan',
+                    profile.totalReviews,
+                    onTap: widget.onOpenReviews,
                   ),
-                  PagedList<Product>(
-                    key: ValueKey('favorites-$_favVersion'),
-                    load: (page) => widget.api.page(
-                      'profile/favorites/',
-                      Product.fromJson,
-                      page: page,
-                    ),
-                    emptyMessage:
-                        'Belum ada barang favorit. Barang yang kamu simpan sebagai favorit akan muncul di sini.',
-                    itemBuilder: (product) => _FavoriteCard(
-                      product: product,
-                      onRemove: () => _removeFavorite(product),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  MyProductsSection(api: widget.api),
                 ],
               ),
-            ),
+              const SizedBox(height: 16),
+              _ContactCard(profile: profile),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => _edit(profile),
+                      icon: const Icon(Icons.settings_outlined),
+                      label: const Text('Ubah profil'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _logout,
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Keluar'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _Tabs(
+                labels: [
+                  'Toko (${profile.totalListings})',
+                  'Favorit',
+                  'Ulasan (${profile.totalReviews})',
+                ],
+                selected: _tab,
+                onSelect: (i) => setState(() => _tab = i),
+              ),
+              _tabContent(),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _deleteAccount,
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                child: const Text('Hapus akun'),
+              ),
+              const SizedBox(height: 16),
+            ],
           ),
-        ],
+        ),
       ),
     ),
   );
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
-    required this.profile,
-    required this.onEdit,
-    required this.onLogout,
-    required this.onDelete,
-  });
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.profile});
   final ProfileData profile;
-  final VoidCallback onEdit, onLogout, onDelete;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayName = profile.fullName.isEmpty
-        ? profile.username
-        : profile.fullName;
-    final initial = displayName.characters.first.toUpperCase();
-    String orEmpty(String value) => value.isEmpty ? 'Belum diisi' : value;
+    final name = profile.fullName.isEmpty ? profile.username : profile.fullName;
+    final subtitle = profile.isStaff
+        ? 'Petugas kampus'
+        : [
+            profile.faculty.isEmpty ? 'Fakultas belum diisi' : profile.faculty,
+            if (profile.studentId.isNotEmpty) profile.studentId,
+          ].join(' · ');
+    return Column(
+      children: [
+        const SizedBox(height: 8),
+        Container(
+          width: 112,
+          height: 112,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: kiwi.withValues(alpha: 0.45),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            name.characters.first.toUpperCase(),
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: forest,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          name,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            color: forest,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text('@${profile.username}', textAlign: TextAlign.center),
+        const SizedBox(height: 4),
+        Text(subtitle, textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        Text(
+          profile.bio.isEmpty
+              ? 'Belum ada deskripsi tentang saya.'
+              : profile.bio,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
 
+class _StatTile extends StatelessWidget {
+  const _StatTile(this.label, this.value, {this.onTap});
+  final String label;
+  final int value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Material(
+        color: const Color(0xFFF5EEDC),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              children: [
+                Text(
+                  '$value',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: forest,
+                    fontWeight: FontWeight.w800,
+                    decoration: onTap == null ? null : TextDecoration.underline,
+                  ),
+                ),
+                Text(label, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ContactCard extends StatelessWidget {
+  const _ContactCard({required this.profile});
+  final ProfileData profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    String orEmpty(String v) => v.isEmpty ? 'Belum diisi' : v;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 72,
-                height: 72,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: kiwi,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: forest, width: 2),
-                ),
-                child: Text(
-                  initial,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: forest,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              displayName,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge,
-            ),
-            Text('@${profile.username}', textAlign: TextAlign.center),
-            const SizedBox(height: 4),
-            Text(
-              profile.isStaff
-                  ? 'Petugas kampus'
-                  : (profile.faculty.isEmpty
-                        ? 'Fakultas belum diisi'
-                        : profile.faculty),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              profile.bio.isEmpty
-                  ? 'Belum ada deskripsi tentang saya.'
-                  : profile.bio,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                _StatTile('Pesanan', profile.totalOrders),
-                const SizedBox(width: 8),
-                _StatTile('Listing', profile.totalListings),
-                const SizedBox(width: 8),
-                _StatTile('Ulasan', profile.totalReviews),
-              ],
-            ),
-            const Divider(height: 32),
             for (final row in [
-              ('NPM', orEmpty(profile.studentId)),
               ('Email', profile.email),
               ('Telepon', orEmpty(profile.phone)),
               ('Alamat', orEmpty(profile.address)),
             ])
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -259,31 +357,60 @@ class _ProfileCard extends StatelessWidget {
                   ],
                 ),
               ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Ubah profil'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: onLogout,
-              icon: const Icon(Icons.logout),
-              label: const Text('Keluar'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: onDelete,
-              style: TextButton.styleFrom(
-                foregroundColor: theme.colorScheme.error,
-              ),
-              child: const Text('Hapus akun'),
-            ),
           ],
         ),
       ),
     );
   }
+}
+
+class _Tabs extends StatelessWidget {
+  const _Tabs({
+    required this.labels,
+    required this.selected,
+    required this.onSelect,
+  });
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Color(0xFFE5DFCF))),
+    ),
+    child: Row(
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          Expanded(
+            child: InkWell(
+              onTap: () => onSelect(i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: i == selected ? forest : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  labels[i],
+                  style: TextStyle(
+                    color: i == selected ? forest : const Color(0xFF615C51),
+                    fontWeight: i == selected
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _FavoriteCard extends StatelessWidget {
@@ -338,34 +465,20 @@ class _FavoriteCard extends StatelessWidget {
   }
 }
 
-class _StatTile extends StatelessWidget {
-  const _StatTile(this.label, this.value);
-  final String label;
-  final int value;
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({required this.review});
+  final ReviewData review;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF5EEDC),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              '$value',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: forest,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Text(label, style: theme.textTheme.bodySmall),
-          ],
-        ),
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      title: Text(review.productName),
+      subtitle: Text(
+        '${'★' * review.rating}${'☆' * (5 - review.rating)}'
+        '${review.comment.isEmpty ? '' : '\n${review.comment}'}'
+        '${review.edited ? '\n(diedit)' : ''}',
       ),
-    );
-  }
+      isThreeLine: review.comment.isNotEmpty,
+    ),
+  );
 }

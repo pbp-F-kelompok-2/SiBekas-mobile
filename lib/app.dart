@@ -337,7 +337,11 @@ class _AppShellState extends State<AppShell> {
               ),
               _orderTab => OrderScreen(api: api),
               _reviewTab => ReviewScreen(api: api),
-              _ => ProfileScreen(api: api),
+              _ => ProfileScreen(
+                api: api,
+                onOpenOrders: () => _openTab(_orderTab),
+                onOpenReviews: () => _openTab(_reviewTab),
+              ),
             };
       // Tinggi layar dikurangi header, navbar bawah, dan tepi sistem.
       final media = MediaQuery.of(context);
