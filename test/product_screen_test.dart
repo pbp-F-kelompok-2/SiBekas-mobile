@@ -39,19 +39,13 @@ void main() {
 
     await tester.tap(find.byTooltip('Jual barang'));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('field-name')), 'Kipas');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Nama produk'),
-      'Kipas',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Deskripsi'),
+      find.byKey(const ValueKey('field-description')),
       'Dingin',
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Harga (Rp)'),
-      '75000',
-    );
-    await tester.tap(find.text('Simpan'));
+    await tester.enterText(find.byKey(const ValueKey('field-price')), '75000');
+    await tester.tap(find.text('Tambahkan produk'));
     await tester.pumpAndSettle();
     expect(methods, contains('POST'));
 
