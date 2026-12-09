@@ -79,9 +79,12 @@ class _RemoteContentState<T> extends State<RemoteContent<T>> {
   }
 
   Future<void> _reload() async {
-    setState(() => _future = widget.load());
+    final future = widget.load();
+    setState(() {
+      _future = future;
+    });
     try {
-      await _future;
+      await future;
     } catch (_) {
       /* FutureBuilder displays the error. */
     }

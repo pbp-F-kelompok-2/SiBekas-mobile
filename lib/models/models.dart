@@ -1,4 +1,11 @@
 class Product {
+  static const conditions = {
+    'new': 'Baru',
+    'like_new': 'Seperti Baru',
+    'good': 'Baik',
+    'fair': 'Layak Pakai',
+  };
+
   const Product({
     required this.id,
     required this.name,
@@ -13,19 +20,24 @@ class Product {
     this.categoryId,
     this.brand = '',
     this.weightGrams = 500,
+    this.sellerId,
   });
   final int id, price, stock, weightGrams;
   final String conditionCode, brand;
-  final int? categoryId;
+  final int? categoryId, sellerId;
   final String name, description, condition, seller, category, imageUrl;
+
+  bool isOwnedBy(String? username) => sellerId != null && seller == username;
+
   factory Product.fromJson(Map<String, dynamic> json) => Product(
     id: json['id'] as int,
     name: json['name'] as String,
     description: json['description'] as String,
-    price: json['price'] as int,
-    stock: json['stock'] as int,
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    stock: (json['stock'] as num?)?.toInt() ?? 0,
     condition: json['condition_display'] as String,
     seller: json['seller_name'] as String,
+    sellerId: json['seller_id'] as int?,
     category:
         (json['category'] as Map<String, dynamic>?)?['name'] as String? ??
         'Lainnya',

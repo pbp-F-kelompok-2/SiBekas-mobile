@@ -3,13 +3,6 @@ import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 
-const productConditions = {
-  'new': 'Baru',
-  'like_new': 'Seperti Baru',
-  'good': 'Baik',
-  'fair': 'Layak Pakai',
-};
-
 const _fieldFill = Color(0xFFFBF6EC);
 const _labelColor = Color(0xFF14361D);
 
@@ -33,7 +26,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   bool _saving = false;
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
     setState(() => _saving = true);
     try {
@@ -109,6 +102,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     TextFormField(
       key: ValueKey('field-$key'),
       initialValue: initial,
+      enabled: !_saving,
       keyboardType: number ? TextInputType.number : null,
       minLines: lines,
       maxLines: lines == 1 ? 1 : lines + 2,
@@ -116,9 +110,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       validator: (value) {
         final text = value?.trim() ?? '';
         if (text.isEmpty && !optional) return '$label wajib diisi.';
-        if (number && int.tryParse(text) == null) return 'Harus angka.';
-        if (number && min != null && int.parse(text) < min) {
-          return 'Minimal $min.';
+        if (number) {
+          final amount = int.tryParse(text);
+          if (amount == null) return 'Masukkan angka bulat.';
+          if (amount < (min ?? 0)) {
+            return min == null ? '$label minimal 0.' : 'Minimal $min.';
+          }
         }
         return null;
       },
@@ -131,176 +128,178 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget build(BuildContext context) {
     final p = widget.product;
     final hasCategory = widget.categories.any((c) => c.id == p?.categoryId);
-    return Scaffold(
-      appBar: AppBar(title: Text(p == null ? 'Jual barang' : 'Ubah produk')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFACC15),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Text(
-                'JUAL BARANG',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                  color: _labelColor,
+    return PopScope(
+      canPop: !_saving,
+      child: Scaffold(
+        appBar: AppBar(title: Text(p == null ? 'Jual barang' : 'Ubah produk')),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFACC15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'JUAL BARANG',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: _labelColor,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            p == null ? 'Tambah produk' : 'Ubah produk',
-            style: const TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.w900,
-              color: forest,
-              height: 1.15,
+            const SizedBox(height: 10),
+            Text(
+              p == null ? 'Tambah produk' : 'Ubah produk',
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w900,
+                color: forest,
+                height: 1.15,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            p == null
-                ? 'Yuk, isi informasi barang yang ingin kamu jual di SiBekas.'
-                : 'Perbarui informasi barang yang kamu jual di SiBekas.',
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xFF615C51),
-              height: 1.4,
+            const SizedBox(height: 8),
+            Text(
+              p == null
+                  ? 'Yuk, isi informasi barang yang ingin kamu jual di SiBekas.'
+                  : 'Perbarui informasi barang yang kamu jual di SiBekas.',
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF615C51),
+                height: 1.4,
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: forest, width: 1.2),
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _field('name', 'Nama produk', p?.name ?? ''),
-                  _field(
-                    'description',
-                    'Deskripsi produk',
-                    p?.description ?? '',
-                    lines: 4,
-                  ),
-                  if (widget.categories.isNotEmpty)
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: forest, width: 1.2),
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _field('name', 'Nama produk', p?.name ?? ''),
+                    _field(
+                      'description',
+                      'Deskripsi produk',
+                      p?.description ?? '',
+                      lines: 4,
+                    ),
+                    if (widget.categories.isNotEmpty)
+                      _labeled(
+                        'Kategori',
+                        DropdownButtonFormField<int?>(
+                          initialValue: hasCategory ? p?.categoryId : null,
+                          isExpanded: true,
+                          decoration: _decoration(),
+                          items: [
+                            const DropdownMenuItem(
+                              value: null,
+                              child: Text('---------'),
+                            ),
+                            for (final c in widget.categories)
+                              DropdownMenuItem(value: c.id, child: Text(c.name)),
+                          ],
+                          onChanged: _saving ? null : (_) {},
+                          onSaved: (value) => _data['category'] = value,
+                        ),
+                      ),
+                    _field(
+                      'price',
+                      'Harga (Rp)',
+                      '${p?.price ?? ''}',
+                      number: true,
+                    ),
+                    _field(
+                      'stock',
+                      'Stok',
+                      '${p?.stock ?? 1}',
+                      number: true,
+                    ),
                     _labeled(
-                      'Kategori',
-                      DropdownButtonFormField<int?>(
-                        initialValue: hasCategory ? p?.categoryId : null,
+                      'Kondisi barang',
+                      DropdownButtonFormField<String>(
+                        initialValue:
+                            Product.conditions.containsKey(p?.conditionCode)
+                            ? p!.conditionCode
+                            : 'good',
                         isExpanded: true,
                         decoration: _decoration(),
                         items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text('---------'),
-                          ),
-                          for (final c in widget.categories)
-                            DropdownMenuItem(value: c.id, child: Text(c.name)),
+                          for (final entry in Product.conditions.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value),
+                            ),
                         ],
-                        onChanged: (_) {},
-                        onSaved: (value) => _data['category'] = value,
+                        onChanged: _saving ? null : (_) {},
+                        onSaved: (value) => _data['condition'] = value,
                       ),
                     ),
-                  _field(
-                    'price',
-                    'Harga (Rp)',
-                    '${p?.price ?? ''}',
-                    number: true,
-                  ),
-                  _field(
-                    'stock',
-                    'Stok',
-                    '${p?.stock ?? 1}',
-                    number: true,
-                    min: 1,
-                  ),
-                  _labeled(
-                    'Kondisi barang',
-                    DropdownButtonFormField<String>(
-                      initialValue:
-                          productConditions.containsKey(p?.conditionCode)
-                          ? p!.conditionCode
-                          : 'good',
-                      isExpanded: true,
-                      decoration: _decoration(),
-                      items: [
-                        for (final entry in productConditions.entries)
-                          DropdownMenuItem(
-                            value: entry.key,
-                            child: Text(entry.value),
-                          ),
-                      ],
-                      onChanged: (_) {},
-                      onSaved: (value) => _data['condition'] = value,
+                    _field('brand', 'Merek', p?.brand ?? '', optional: true),
+                    _field(
+                      'weight_grams',
+                      'Berat (gram)',
+                      '${p?.weightGrams ?? 500}',
+                      number: true,
+                      min: 1,
+                      helper: 'Dipakai untuk perhitungan ongkir (RajaOngkir).',
                     ),
-                  ),
-                  _field('brand', 'Merek', p?.brand ?? '', optional: true),
-                  _field(
-                    'weight_grams',
-                    'Berat (gram)',
-                    '${p?.weightGrams ?? 500}',
-                    number: true,
-                    min: 1,
-                    helper: 'Dipakai untuk perhitungan ongkir (RajaOngkir).',
-                  ),
-                  _field(
-                    'thumbnail',
-                    'URL foto produk',
-                    p?.imageUrl ?? '',
-                    optional: true,
-                    hint: 'https://contoh.com/foto.jpg',
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(
-                    onPressed: _saving ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: forest,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: const StadiumBorder(),
+                    _field(
+                      'thumbnail',
+                      'URL foto produk',
+                      p?.imageUrl ?? '',
+                      optional: true,
+                      hint: 'https://contoh.com/foto.jpg',
                     ),
-                    child: Text(
-                      _saving
-                          ? 'Menyimpan...'
-                          : (p == null
-                                ? 'Tambahkan produk'
-                                : 'Simpan perubahan'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: _saving ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: forest,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        _saving
+                            ? 'Menyimpan...'
+                            : (p == null
+                                  ? 'Tambahkan produk'
+                                  : 'Simpan perubahan'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _saving ? null : () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: forest,
-                      side: const BorderSide(color: forest, width: 1.2),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: const StadiumBorder(),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: forest,
+                        side: const BorderSide(color: forest, width: 1.2),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text(
+                        'Batal',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
-                    child: const Text(
-                      'Batal',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
