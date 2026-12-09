@@ -52,11 +52,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Buat akun SiBekas'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Sudah punya akun? Masuk'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Sudah punya akun? Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('Selamat datang kembali!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -120,10 +119,7 @@ void main() {
     await api.login('mahasiswa_ui', 'test-password');
     failing = true;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: appTheme(),
-        home: AppShell(api: api),
-      ),
+      MaterialApp(theme: appTheme(), home: AppShell(api: api)),
     );
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);

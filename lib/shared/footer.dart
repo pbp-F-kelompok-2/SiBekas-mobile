@@ -11,7 +11,7 @@ class SiBekasFooter extends StatelessWidget {
     required this.onOpenProfile,
     required this.onOpenOrders,
     required this.onOpenReviews,
-    required this.onSell,
+    required this.onOpenShop,
     super.key,
   });
 
@@ -20,7 +20,7 @@ class SiBekasFooter extends StatelessWidget {
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenOrders;
   final VoidCallback onOpenReviews;
-  final VoidCallback onSell;
+  final VoidCallback onOpenShop;
 
   /// Judul kelompok link, misalnya "JELAJAH".
   Widget _buildGroupTitle(String title) {
@@ -122,8 +122,7 @@ class SiBekasFooter extends StatelessWidget {
           _buildLink('Pesanan', onOpenOrders),
           _buildLink('Ulasan', onOpenReviews),
           _buildGroupTitle('PENJUAL'),
-          _buildLink('Jual Barang', onSell),
-          _buildLink('Pasang Listing', onSell),
+          _buildLink('Toko Saya', onOpenShop),
           const SizedBox(height: 20),
           const Divider(color: Color(0xFF3F7350), height: 1),
           const SizedBox(height: 16),
