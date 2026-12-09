@@ -5,6 +5,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystore = providers.environmentVariable("SIBEKAS_KEYSTORE_PATH")
+
 android {
     namespace = "id.ac.ui.pbp.sibekas_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -30,11 +32,18 @@ android {
         versionName = flutter.versionName
     }
 
+    if (releaseKeystore.isPresent) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseKeystore.get())
+            storePassword = providers.environmentVariable("SIBEKAS_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("SIBEKAS_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("SIBEKAS_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }

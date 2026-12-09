@@ -133,6 +133,7 @@ class PagedList<T> extends StatefulWidget {
     this.gridColumns = 1,
     this.gridAspectRatio = 0.60,
     this.showCount = false,
+    this.emptyWidget,
     super.key,
   });
 
@@ -143,6 +144,7 @@ class PagedList<T> extends StatefulWidget {
   final double gridAspectRatio;
   final bool showCount;
 
+  final Widget? emptyWidget;
   @override
   State<PagedList<T>> createState() => _PagedListState<T>();
 }
@@ -241,7 +243,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
           ),
         ),
       if (!_loading && _error == null && _items.isEmpty)
-        MessagePanel(widget.emptyMessage),
+        widget.emptyWidget ?? MessagePanel(widget.emptyMessage),
       if (!_loading && _error == null && _hasNext && _items.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 12),
