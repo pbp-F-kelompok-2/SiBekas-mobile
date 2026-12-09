@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:sibekas_mobile/app.dart';
 import 'package:sibekas_mobile/core/api_client.dart';
+import 'package:sibekas_mobile/core/theme.dart';
 import 'fixtures.dart';
 
 /// Tombol di navbar bawah. Footer punya tulisan yang sama (misalnya
@@ -14,8 +15,24 @@ Finder navItem(String label) {
   );
 }
 
+/// Dari onboarding sampai berhasil masuk lewat layar login.
+Future<void> loginThroughOnboarding(WidgetTester tester) async {
+  await tester.tap(find.text('Mulai'));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'Username'),
+    'mahasiswa_ui',
+  );
+  await tester.enterText(
+    find.widgetWithText(TextFormField, 'Kata sandi'),
+    'test-password',
+  );
+  await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('Guest can navigate all modules; private screens request login', (
+  testWidgets('Belum login menampilkan onboarding, masuk, dan daftar', (
     tester,
   ) async {
     final api = ApiClient(
@@ -24,20 +41,26 @@ void main() {
     addTearDown(api.dispose);
     await tester.pumpWidget(SiBekasApp(api: api));
     await tester.pumpAndSettle();
-    expect(find.text('Buku Kalkulus UI'), findsOneWidget);
-    for (final tab in ['Profil', 'Keranjang', 'Pesanan']) {
-      await tester.tap(navItem(tab));
-      await tester.pumpAndSettle();
-      expect(find.text('Masuk ke akun'), findsOneWidget);
-    }
-    await tester.tap(navItem('Ulasan'));
+    expect(find.text('Barang lama, cerita baru'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+
+    await tester.tap(find.text('Mulai'));
     await tester.pumpAndSettle();
-    expect(find.text('Bukunya terawat dan sesuai deskripsi.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.text('Selamat datang kembali!'), findsOneWidget);
+
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buat akun SiBekas'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Sudah punya akun? Masuk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sudah punya akun? Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat datang kembali!'), findsOneWidget);
   });
 
   testWidgets(
-    'Login opens profile, cart and orders with server data then logout clears access',
+    'Login opens profile, cart and orders with server data then logout returns to onboarding',
     (tester) async {
       final requests = <String>[];
       final api = ApiClient(
@@ -49,20 +72,7 @@ void main() {
       addTearDown(api.dispose);
       await tester.pumpWidget(SiBekasApp(api: api));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Menu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Masuk'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Username'),
-        'mahasiswa_ui',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Kata sandi'),
-        'test-password',
-      );
-      await tester.tap(find.text('Masuk ke SiBekas'));
-      await tester.pumpAndSettle();
+      await loginThroughOnboarding(tester);
       expect(api.isLoggedIn, isTrue);
       // Angka keranjang di header dan navbar diambil dari server saat login.
       expect(api.cartCount, 2);
@@ -81,7 +91,8 @@ void main() {
       await tester.tap(find.text('Keluar'));
       await tester.pumpAndSettle();
       expect(api.isLoggedIn, isFalse);
-      expect(find.text('Masuk ke akun'), findsOneWidget);
+      // Setelah keluar, aplikasi kembali ke onboarding.
+      expect(find.text('Mulai'), findsOneWidget);
       expect(
         requests,
         containsAll(['/api/v1/profile/', '/api/v1/cart/', '/api/v1/orders/']),
@@ -93,7 +104,7 @@ void main() {
   testWidgets('Network failure offers retry and search is sent to API', (
     tester,
   ) async {
-    var failing = true;
+    var failing = false;
     final queries = <String?>[];
     final api = ApiClient(
       client: MockClient((request) async {
@@ -105,7 +116,15 @@ void main() {
       }),
     );
     addTearDown(api.dispose);
-    await tester.pumpWidget(SiBekasApp(api: api));
+    // Katalog butuh login, jadi masuk dulu lalu pasang AppShell langsung.
+    await api.login('mahasiswa_ui', 'test-password');
+    failing = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: AppShell(api: api),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk.'), findsOneWidget);
     failing = false;
