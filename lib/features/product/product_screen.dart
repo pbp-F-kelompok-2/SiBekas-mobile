@@ -1,15 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../shared/widgets.dart';
 import '../cart/add_to_cart_button.dart';
-import 'product_form_screen.dart';
 import 'favorite_button.dart';
 
 class ProductScreen extends StatefulWidget {
-  const ProductScreen({required this.api, super.key});
+  const ProductScreen({required this.api, required this.onOpenShop, super.key});
   final ApiClient api;
+  final VoidCallback onOpenShop;
   @override
   State<ProductScreen> createState() => _ProductScreenState();
 }
@@ -44,7 +46,7 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Future<void> _loadFavorites() async {
-    if (!widget.api.isLoggedIn) return;
+    if (!mounted || !widget.api.isLoggedIn) return;
     try {
       final ids = <int>{};
       var page = 1;
@@ -126,53 +128,6 @@ class _ProductScreenState extends State<ProductScreen> {
     }
   }
 
-  void _reload(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-    _loadPage(1);
-  }
-
-  Future<void> _openForm([Product? product]) async {
-    final saved = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProductFormScreen(
-          api: widget.api,
-          categories: _categories,
-          product: product,
-        ),
-      ),
-    );
-    if (saved == true && mounted) _reload('Produk berhasil disimpan.');
-  }
-
-  Future<void> _delete(Product product) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Hapus ${product.name}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    try {
-      await widget.api.deleteProduct(product.id);
-      if (mounted) _reload('Produk berhasil dihapus.');
-    } on ApiException catch (error) {
-      if (mounted) _reload(error.message);
-    }
-  }
-
   void _openFilterSheet() {
     String tempCat = _category;
     String tempCond = _condition;
@@ -185,7 +140,7 @@ class _ProductScreenState extends State<ProductScreen> {
 
     final condItems = <DropdownMenuItem<String>>[
       const DropdownMenuItem(value: '', child: Text('Semua Kondisi')),
-      for (final entry in productConditions.entries)
+      for (final entry in Product.conditions.entries)
         DropdownMenuItem(value: entry.key, child: Text(entry.value)),
     ];
 
@@ -331,25 +286,13 @@ class _ProductScreenState extends State<ProductScreen> {
           const SizedBox(height: 24),
           FavoriteButton(api: widget.api, product: product),
           const SizedBox(height: 16),
-          if (product.seller == widget.api.username)
-            Row(
-              children: [
-                OutlinedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _delete(product);
-                  },
-                  child: const Text('Hapus'),
-                ),
-                const SizedBox(width: 12),
-                FilledButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _openForm(product);
-                  },
-                  child: const Text('Ubah'),
-                ),
-              ],
+          if (product.isOwnedBy(widget.api.username))
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(context);
+                widget.onOpenShop();
+              },
+              child: const Text('Kelola di Toko Saya'),
             )
           else
             AddToCartButton(api: widget.api, product: product),
@@ -399,25 +342,36 @@ class _ProductScreenState extends State<ProductScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.62,
-              ),
-              itemCount: _items.length,
-              itemBuilder: (context, index) {
-                final item = _items[index];
-                return _CatalogCard(
-                  product: item,
-                  index: index,
-                  isFavorite: _favoriteIds.contains(item.id),
-                  isFavoriteBusy: _togglingFavorites.contains(item.id),
-                  onToggleFavorite: () => _toggleFavorite(item),
-                  onTap: () => _showProduct(item),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 12.0;
+                final width = (constraints.maxWidth - gap) / 2;
+                final textScale =
+                    MediaQuery.textScalerOf(context).scale(14) / 14;
+                // Beri ruang untuk teks produk ketika kartu menyempit.
+                final minimumHeight =
+                    _CatalogCard.imageHeight + 40 + 126 * textScale;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: gap,
+                    mainAxisSpacing: gap,
+                    mainAxisExtent: math.max(width / 0.62, minimumHeight),
+                  ),
+                  itemCount: _items.length,
+                  itemBuilder: (context, index) {
+                    final item = _items[index];
+                    return _CatalogCard(
+                      product: item,
+                      index: index,
+                      isFavorite: _favoriteIds.contains(item.id),
+                      isFavoriteBusy: _togglingFavorites.contains(item.id),
+                      onToggleFavorite: () => _toggleFavorite(item),
+                      onTap: () => _showProduct(item),
+                    );
+                  },
                 );
               },
             ),
@@ -471,10 +425,13 @@ class _ProductScreenState extends State<ProductScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -497,9 +454,9 @@ class _ProductScreenState extends State<ProductScreen> {
                   ),
                   if (widget.api.isLoggedIn)
                     Tooltip(
-                      message: 'Jual barang',
+                      message: 'Buka Toko Saya',
                       child: FilledButton.icon(
-                        onPressed: () => _openForm(),
+                        onPressed: widget.onOpenShop,
                         style: FilledButton.styleFrom(
                           backgroundColor: forest,
                           padding: const EdgeInsets.symmetric(
@@ -507,8 +464,8 @@ class _ProductScreenState extends State<ProductScreen> {
                             vertical: 8,
                           ),
                         ),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Jual'),
+                        icon: const Icon(Icons.storefront_outlined, size: 18),
+                        label: const Text('Toko'),
                       ),
                     ),
                 ],
@@ -672,6 +629,8 @@ class _CatalogCard extends StatelessWidget {
   final VoidCallback onToggleFavorite;
   final VoidCallback onTap;
 
+  static const imageHeight = 135.0;
+
   static const _pastelColors = [
     Color(0xFFE3EFC1),
     Color(0xFFFDF0C2),
@@ -705,7 +664,7 @@ class _CatalogCard extends StatelessWidget {
             Stack(
               children: [
                 Container(
-                  height: 135,
+                  height: imageHeight,
                   width: double.infinity,
                   color: bgColor,
                   child: product.imageUrl.isEmpty
@@ -797,6 +756,8 @@ class _CatalogCard extends StatelessWidget {
                       ),
                       child: Text(
                         isSoldOut ? 'Sudah terjual' : product.condition,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -819,6 +780,8 @@ class _CatalogCard extends StatelessWidget {
                     const Spacer(),
                     Text(
                       rupiah(product.price),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Color(0xFF14532D),
                         fontWeight: FontWeight.w900,

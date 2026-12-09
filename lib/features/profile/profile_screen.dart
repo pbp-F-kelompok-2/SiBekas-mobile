@@ -6,7 +6,6 @@ import '../../shared/widgets.dart';
 import 'edit_profile_screen.dart';
 import '../cart/add_to_cart_button.dart';
 import '../product/favorite_button.dart';
-import '../product/my_products_section.dart';
 
 const _ink = Color(0xFF1F2A1F);
 const _muted = Color(0xFF615C51);
@@ -18,7 +17,7 @@ class ProfileScreen extends StatefulWidget {
     required this.api,
     this.onOpenOrders,
     this.onOpenReviews,
-    this.onSell,
+    this.onOpenShop,
     super.key,
   });
   final ApiClient api;
@@ -26,8 +25,7 @@ class ProfileScreen extends StatefulWidget {
   /// Dipanggil saat angka Pesanan/Ulasan diketuk. Null = tidak bisa diklik.
   final VoidCallback? onOpenOrders, onOpenReviews;
 
-  /// Membuka form jual barang (dipasang oleh AppShell).
-  final VoidCallback? onSell;
+  final VoidCallback? onOpenShop;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -35,7 +33,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   int _version = 0;
   int _favVersion = 0;
-  int _tab = 1; // 0 Toko, 1 Favorit, 2 Ulasan saya
+  int _tab = 0; // 0 Favorit, 1 Ulasan saya
 
   Future<void> _logout() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -122,9 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _tabContent() {
     switch (_tab) {
-      case 0:
-        return MyProductsSection(api: widget.api);
-      case 2:
+      case 1:
         return PagedList<ReviewData>(
           key: const ValueKey('my-reviews'),
           load: (page) => widget.api.page(
@@ -188,11 +184,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               onTap: widget.onOpenOrders,
                             ),
                             const SizedBox(width: 10),
-                            _StatTile(
-                              'Listing',
-                              profile.totalListings,
-                              onTap: () => setState(() => _tab = 0),
-                            ),
+                            _StatTile('Listing', profile.totalListings),
                             const SizedBox(width: 10),
                             _StatTile(
                               'Ulasan',
@@ -215,14 +207,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 onPressed: () => _edit(profile),
                               ),
                             ),
-                            if (widget.onSell != null) ...[
+                            if (widget.onOpenShop != null) ...[
                               const SizedBox(width: 8),
                               Expanded(
                                 child: _PillButton(
-                                  label: 'Tambah produk',
-                                  icon: Icons.add,
+                                  label: 'Toko Saya',
+                                  icon: Icons.storefront_outlined,
                                   variant: _PillVariant.primary,
-                                  onPressed: widget.onSell,
+                                  onPressed: widget.onOpenShop,
                                 ),
                               ),
                             ],
@@ -254,11 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 24),
                   _Tabs(
-                    labels: [
-                      'Toko (${profile.totalListings})',
-                      'Favorit',
-                      'Ulasan (${profile.totalReviews})',
-                    ],
+                    labels: ['Favorit', 'Ulasan (${profile.totalReviews})'],
                     selected: _tab,
                     onSelect: (i) => setState(() => _tab = i),
                   ),
